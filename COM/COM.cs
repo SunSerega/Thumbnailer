@@ -93,7 +93,7 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
         {
             var lns = new System.Collections.Generic.List<String>
             {
-                $"Error making thumb for: {curr_file_name??"<null>"}"
+                $"Error making thumb for: {this.curr_file_name??"<null>"}"
             };
             lns.AddRange(e.ToString().Replace("\r", "").Split('\n'));
             lns.Add("");
@@ -101,14 +101,14 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
         }
         catch (Exception e2)
         {
-            MessageBox.Show(e2.ToString(), $"Error reporting error for: {curr_file_name??"<null>"}");
+            MessageBox.Show(e2.ToString(), $"Error reporting error for: {this.curr_file_name??"<null>"}");
         }
     }
 
     private String? curr_file_name = null;
     public void SetFile(String fname)
     {
-        curr_file_name = fname;
+        this.curr_file_name = fname;
     }
 
     public void Initialize(IShellItem psi, Int32 grfMode)
@@ -120,11 +120,11 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
             Marshal.FreeCoTaskMem(displayNamePtr);
             if (displayName == null)
                 throw new InvalidOperationException(nameof(displayName));
-            SetFile(displayName);
+            this.SetFile(displayName);
         }
         catch (Exception e)
         {
-            HandleError(e);
+            this.HandleError(e);
         }
     }
 
@@ -155,7 +155,7 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
                         var bw = new BinaryWriter(client);
                         var br = new BinaryReader(client);
                         bw.Write(2); // GimmiThumb
-                        bw.Write(curr_file_name!);
+                        bw.Write(this.curr_file_name!);
                         bw.Flush();
                         var res_fname = br.ReadString();
                         loaded_bmp = LoadBitmap(res_fname);
@@ -163,7 +163,7 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
                     }
                     catch (Exception e)
                     {
-                        if (!File.Exists(curr_file_name))
+                        if (!File.Exists(this.curr_file_name))
                             return;
                         load_exc_lst.Add(e);
                         if (load_exc_lst.Count<100) continue;
@@ -190,7 +190,7 @@ public class ThumbnailProvider : IThumbnailProvider, IInitializeWithItem
         }
         catch (Exception e)
         {
-            HandleError(e);
+            this.HandleError(e);
         }
         finally
         {

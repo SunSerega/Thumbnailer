@@ -27,32 +27,32 @@ public partial class MainWindow : Window
     {
         try
         {
-            InitializeComponent();
+            this.InitializeComponent();
 
-            tray_icon = new(this);
+            this.tray_icon = new(this);
 
-            var (main_thr_pool, pipe) = LogicInit();
+            var (main_thr_pool, pipe) = this.LogicInit();
 
-            if (shutdown_triggered)
+            if (this.shutdown_triggered)
                 Common.Shutdown();
             if (Common.IsShuttingDown)
                 return;
 
-            SetUpJobCount(main_thr_pool);
+            this.SetUpJobCount(main_thr_pool);
 
-            SetUpCacheCapInfo();
+            this.SetUpCacheCapInfo();
 
-            allowed_ext_list.AddFromSettings();
+            this.allowed_ext_list.AddFromSettings();
 
-            LoadThumbGenerator(main_thr_pool, thumb_gen =>
+            this.LoadThumbGenerator(main_thr_pool, thumb_gen =>
             {
                 pipe.AddThumbGen(thumb_gen);
 
                 AllowedExtInstaller.SetThumbGen(thumb_gen);
 
-                SetUpCacheFillInfo(thumb_gen, main_thr_pool);
+                this.SetUpCacheFillInfo(thumb_gen, main_thr_pool);
 
-                SetUpThumbCompare(thumb_gen, pipe);
+                this.SetUpThumbCompare(thumb_gen, pipe);
 
                 pipe.StartThrowingUndefinedCommand();
             });
@@ -115,44 +115,44 @@ public partial class MainWindow : Window
 
     private void SetUpJobCount(CustomThreadPool main_thr_pool)
     {
-        slider_want_job_count.ValueChanged += (o, e) => Err.Handle(() =>
+        this.slider_want_job_count.ValueChanged += (o, e) => Err.Handle(() =>
         {
             var c = (Int32)e.NewValue;
             main_thr_pool.SetJobCount(c);
             GlobalSettings.Instance.MaxJobCount = c;
         });
-        slider_want_job_count.Value = GlobalSettings.Instance.MaxJobCount;
+        this.slider_want_job_count.Value = GlobalSettings.Instance.MaxJobCount;
 
-        slider_active_job_count.Maximum = main_thr_pool.MaxJobCount;
+        this.slider_active_job_count.Maximum = main_thr_pool.MaxJobCount;
         main_thr_pool.ActiveJobsCountChanged += () =>
-            Dispatcher.BeginInvoke(() => Err.Handle(() =>
-                slider_active_job_count.Value = main_thr_pool.ActiveJobsCount
+            this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+                this.slider_active_job_count.Value = main_thr_pool.ActiveJobsCount
             ));
 
         var pending_jobs_count_updater = new DelayedUpdater(() =>
         {
             var c2 = main_thr_pool.PendingUniqueJobCount;
             var c1 = main_thr_pool.PendingJobCount;
-            Dispatcher.Invoke(() => tb_pending_jobs_count.Text = $"{c1} ({c2})");
+            this.Dispatcher.Invoke(() => this.tb_pending_jobs_count.Text = $"{c1} ({c2})");
         }, "Pending jobs count update", is_background: true);
         main_thr_pool.PendingJobCountChanged += () =>
             pending_jobs_count_updater.TriggerUrgent(TimeSpan.FromSeconds(1.0/60));
 
-        b_view_jobs.Click += (o, e) =>
+        this.b_view_jobs.Click += (o, e) =>
             Err.Handle(() => new JobList(main_thr_pool).Show());
 
-        void update_log_count() => Dispatcher.BeginInvoke(() => Err.Handle(() =>
+        void update_log_count() => this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
         {
             var s = "Log";
             var c = Log.Count;
             if (c != 0)
                 s += $" ({c})";
-            b_view_log.Content = s;
-            b_view_log.IsEnabled = c != 0;
+            this.b_view_log.Content = s;
+            this.b_view_log.IsEnabled = c != 0;
         }));
         Log.CountUpdated += update_log_count;
         update_log_count();
-        b_view_log.Click += (o, e) =>
+        this.b_view_log.Click += (o, e) =>
             Err.Handle(Log.Show);
 
     }
@@ -165,7 +165,7 @@ public partial class MainWindow : Window
             if (Common.IsShuttingDown) return;
 
             change_subjob($"Apply ThumbGenerator");
-            Dispatcher.Invoke(() =>
+            this.Dispatcher.Invoke(() =>
             {
                 Common.OnShutdown += _ => Err.Handle(thumb_gen.Shutdown);
                 on_load(thumb_gen);
@@ -180,17 +180,17 @@ public partial class MainWindow : Window
     {
         ByteCount.ForEachScale(scale_name =>
         {
-            cb_cache_cap_scale.Items.Add(scale_name);
+            this.cb_cache_cap_scale.Items.Add(scale_name);
         });
 
         static Boolean try_parse_cache_cap(String s, out Double v) =>
             Double.TryParse(s, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out v);
         var tb_cache_cap_v = new FilteredTextBox<Double>(
             try_parse_cache_cap,
-            v => GlobalSettings.Instance.MaxCacheSize = ByteCount.Compose(v, cb_cache_cap_scale.SelectedIndex),
+            v => GlobalSettings.Instance.MaxCacheSize = ByteCount.Compose(v, this.cb_cache_cap_scale.SelectedIndex),
             ("Invalid size", "Expected a non-negative float")
         );
-        c_cache_cap_v.Content = tb_cache_cap_v;
+        this.c_cache_cap_v.Content = tb_cache_cap_v;
 
         void recalculate_cache_cap()
         {
@@ -200,27 +200,27 @@ public partial class MainWindow : Window
                 var cap_v = Math.Round(size_v, 2, MidpointRounding.AwayFromZero).ToString("N2");
                 tb_cache_cap_v.ResetContent(cap_v);
             }
-            cb_cache_cap_scale.SelectedIndex = size_scale_ind;
+            this.cb_cache_cap_scale.SelectedIndex = size_scale_ind;
         }
         tb_cache_cap_v.Commited += recalculate_cache_cap;
         recalculate_cache_cap();
 
-        cb_cache_cap_scale.SelectionChanged += (o, e) => Err.Handle(() =>
+        this.cb_cache_cap_scale.SelectionChanged += (o, e) => Err.Handle(() =>
         {
-            GlobalSettings.Instance.MaxCacheSize = ByteCount.Compose(GlobalSettings.Instance.MaxCacheSize.Split().v, cb_cache_cap_scale.SelectedIndex);
+            GlobalSettings.Instance.MaxCacheSize = ByteCount.Compose(GlobalSettings.Instance.MaxCacheSize.Split().v, this.cb_cache_cap_scale.SelectedIndex);
             recalculate_cache_cap();
         });
     }
 
     private void SetUpCacheFillInfo(ThumbGenerator thumb_gen, CustomThreadPool main_thr_pool)
     {
-        b_cache_clear.Click += (o, e) => Err.Handle(() => main_thr_pool.AddJob("Clearing cache", thumb_gen.ClearAll));
+        this.b_cache_clear.Click += (o, e) => Err.Handle(() => main_thr_pool.AddJob("Clearing cache", thumb_gen.ClearAll));
 
-        b_cache_regen.Click += (o, e) => Err.Handle(() => thumb_gen.RegenAll(true));
+        this.b_cache_regen.Click += (o, e) => Err.Handle(() => thumb_gen.RegenAll(true));
 
         ByteCount cache_fill = 0;
         void update_cache_info() =>
-            tb_cache_filled.Text = cache_fill.ToString();
+            this.tb_cache_filled.Text = cache_fill.ToString();
 
         var cache_info_updater = new DelayedUpdater(() =>
         {
@@ -229,7 +229,7 @@ public partial class MainWindow : Window
                 .EnumerateFiles("*", SearchOption.AllDirectories)
                 .Sum(f => f.Length);
             cache_fill = get_cache_fill();
-            Dispatcher.Invoke(update_cache_info);
+            this.Dispatcher.Invoke(update_cache_info);
 
             if (cache_fill > GlobalSettings.Instance.MaxCacheSize)
             {
@@ -246,10 +246,10 @@ public partial class MainWindow : Window
         }, $"cache size recalculation", is_background: true);
         IsVisibleChanged += (o, e) => Err.Handle(() =>
         {
-            if (!IsVisible) return;
+            if (!this.IsVisible) return;
             cache_info_updater.TriggerNow();
         });
-        thumb_gen.CacheSizeChanged += byte_change => Dispatcher.BeginInvoke(() => Err.Handle(() =>
+        thumb_gen.CacheSizeChanged += byte_change => this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
         {
             cache_fill += byte_change;
             update_cache_info();
@@ -261,18 +261,18 @@ public partial class MainWindow : Window
 
     private void SetUpThumbCompare(ThumbGenerator thumb_gen, CommandsPipe pipe)
     {
-        var thumb_compare_all = new[] { thumb_compare_org, thumb_compare_gen };
+        var thumb_compare_all = new[] { this.thumb_compare_org, this.thumb_compare_gen };
 
         Action<Double>? vid_timestamp_handler = null;
-        slider_vid_timestamp.ValueChanged += (_, _) =>
-            vid_timestamp_handler?.Invoke(slider_vid_timestamp.Value);
+        this.slider_vid_timestamp.ValueChanged += (_, _) =>
+            vid_timestamp_handler?.Invoke(this.slider_vid_timestamp.Value);
 
         void set_pregen_progress(Double progress)
         {
             if (progress>1) progress = 1;
             if (progress<0) progress = 0;
-            Dispatcher.BeginInvoke(() => Err.Handle(() =>
-                pb_vid_pregen.Value = progress
+            this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+                this.pb_vid_pregen.Value = progress
             ));
         }
 
@@ -290,11 +290,11 @@ public partial class MainWindow : Window
         {
             foreach (var tcv in thumb_compare_all)
                 tcv.Reset();
-            grid_thumb_compare.HorizontalAlignment = HorizontalAlignment.Stretch;
-            c_thumb_compare_1.VerticalAlignment = VerticalAlignment.Stretch;
-            c_thumb_compare_2.VerticalAlignment = VerticalAlignment.Stretch;
-            b_reload_compare.IsEnabled = false;
-            sp_gen_controls.Visibility = Visibility.Hidden;
+            this.grid_thumb_compare.HorizontalAlignment = HorizontalAlignment.Stretch;
+            this.c_thumb_compare_1.VerticalAlignment = VerticalAlignment.Stretch;
+            this.c_thumb_compare_2.VerticalAlignment = VerticalAlignment.Stretch;
+            this.b_reload_compare.IsEnabled = false;
+            this.sp_gen_controls.Visibility = Visibility.Hidden;
 
             ++current_compare_id;
             curr_compare_fname = null;
@@ -306,25 +306,25 @@ public partial class MainWindow : Window
             // Increament in the clear_thumb_compare_file
             var compare_id = current_compare_id;
 
-            thumb_compare_org.Set(COMManip.GetExistingThumbFor(fname));
+            this.thumb_compare_org.Set(COMManip.GetExistingThumbFor(fname));
             using var cfi_use = thumb_gen.Generate(fname, nameof(begin_thumb_compare), ()=>false, cfi =>
             {
                 Boolean is_outdated() => compare_id != current_compare_id;
                 if (is_outdated()) return;
                 var new_cache_use = cfi.BeginUse("continuous thumb compare", is_outdated);
-                Dispatcher.BeginInvoke(() => Err.Handle(() =>
+                this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
                 {
                     System.Threading.Interlocked.Exchange(ref last_cache_use, new_cache_use)?.Dispose();
                     if (is_outdated()) return;
 
-                    thumb_compare_gen.Set(cfi.CurrentThumbBmp);
+                    this.thumb_compare_gen.Set(cfi.CurrentThumbBmp);
 
                     var sources = cfi.ThumbSources;
                     if (sources.Count==1 && sources[0].Length==TimeSpan.Zero) return;
-                    sp_gen_controls.Visibility = Visibility.Visible;
+                    this.sp_gen_controls.Visibility = Visibility.Visible;
 
                     var bts = new System.Windows.Controls.Button[sources.Count];
-                    sp_vid_stream_buttons.Children.Clear();
+                    this.sp_vid_stream_buttons.Children.Clear();
                     for (var i = 0; i<sources.Count; i++)
                     {
                         bts[i] = new()
@@ -340,20 +340,20 @@ public partial class MainWindow : Window
                                 thumb_compare_updater.TriggerNow();
                             };
                         }
-                        sp_vid_stream_buttons.Children.Add(bts[i]);
+                        this.sp_vid_stream_buttons.Children.Add(bts[i]);
                     }
 
                     void select_source(Int32 new_ind)
                     {
                         vid_timestamp_handler = pos =>
                         {
-                            tb_vid_timestamp.Text = (slider_vid_timestamp.Value * sources[new_ind].Length).ToString();
+                            this.tb_vid_timestamp.Text = (this.slider_vid_timestamp.Value * sources[new_ind].Length).ToString();
                             next_thumb_compare_update = () =>
                             {
                                 cfi.ApplySourceAt(false, _ => { }, new_ind, pos, out _, set_pregen_progress);
                                 // invoke blocking in thumb_compare_updater thread
-                                Dispatcher.Invoke(() =>
-                                    thumb_compare_gen.Set(cfi.CurrentThumbBmp)
+                                this.Dispatcher.Invoke(() =>
+                                    this.thumb_compare_gen.Set(cfi.CurrentThumbBmp)
                                 );
                             };
                             thumb_compare_updater.TriggerNow();
@@ -361,11 +361,11 @@ public partial class MainWindow : Window
                         var old_ind = cfi.ChosenThumbOptionInd;
                         cfi.ApplySourceAt(true, _ => { }, new_ind, null, out var initial_pos, set_pregen_progress);
                         // invoke blocking in thumb_compare_updater thread
-                        Dispatcher.Invoke(() => Err.Handle(() =>
+                        this.Dispatcher.Invoke(() => Err.Handle(() =>
                         {
-                            slider_vid_timestamp.Value = initial_pos;
-                            thumb_compare_gen.Set(cfi.CurrentThumbBmp);
-                            tb_vid_timestamp.Visibility = pb_vid_pregen.Visibility = slider_vid_timestamp.Visibility =
+                            this.slider_vid_timestamp.Value = initial_pos;
+                            this.thumb_compare_gen.Set(cfi.CurrentThumbBmp);
+                            this.tb_vid_timestamp.Visibility = this.pb_vid_pregen.Visibility = this.slider_vid_timestamp.Visibility =
                                 sources[new_ind].Length != TimeSpan.Zero ? Visibility.Visible : Visibility.Hidden;
                             bts[old_ind].IsEnabled = true;
                             bts[new_ind].IsEnabled = false;
@@ -378,13 +378,13 @@ public partial class MainWindow : Window
             if (cfi_use is null) return;
             var cfi = cfi_use.CFI;
 
-            thumb_compare_gen.Set(cfi.CurrentThumbBmp);
-            grid_thumb_compare.HorizontalAlignment = HorizontalAlignment.Center;
-            c_thumb_compare_1.VerticalAlignment = VerticalAlignment.Bottom;
-            c_thumb_compare_2.VerticalAlignment = VerticalAlignment.Top;
+            this.thumb_compare_gen.Set(cfi.CurrentThumbBmp);
+            this.grid_thumb_compare.HorizontalAlignment = HorizontalAlignment.Center;
+            this.c_thumb_compare_1.VerticalAlignment = VerticalAlignment.Bottom;
+            this.c_thumb_compare_2.VerticalAlignment = VerticalAlignment.Top;
             GlobalSettings.Instance.LastComparedFile = fname;
             curr_compare_fname = fname;
-            b_reload_compare.IsEnabled = true;
+            this.b_reload_compare.IsEnabled = true;
         });
 
         var awaiting_mass_gen_lst = new List<(String fname, Boolean force_regen)>();
@@ -402,7 +402,7 @@ public partial class MainWindow : Window
         {
             if (lst.Length==1 && force_regen)
             {
-                tray_icon.ShowWin();
+                this.tray_icon.ShowWin();
                 begin_thumb_compare(lst.Single());
                 return;
             }
@@ -502,7 +502,7 @@ public partial class MainWindow : Window
         pipe.AddRefreshAndCompareHandler((force_regen, inp) =>
         {
             var lst = extract_file_lst(inp);
-            Dispatcher.BeginInvoke(() => Err.Handle(() => apply_file_lst(force_regen, lst)));
+            this.Dispatcher.BeginInvoke(() => Err.Handle(() => apply_file_lst(force_regen, lst)));
         });
 
         foreach (var tcv in thumb_compare_all)
@@ -526,18 +526,18 @@ public partial class MainWindow : Window
                 }
             });
 
-        b_swap_compare.Click += (o, e) => Err.Handle(() =>
+        this.b_swap_compare.Click += (o, e) => Err.Handle(() =>
         {
 
-            var t = (c_thumb_compare_2.Child, c_thumb_compare_1.Child);
-            (c_thumb_compare_1.Child, c_thumb_compare_2.Child) = (null, null);
-            (c_thumb_compare_1.Child, c_thumb_compare_2.Child) = t;
+            var t = (this.c_thumb_compare_2.Child, this.c_thumb_compare_1.Child);
+            (this.c_thumb_compare_1.Child, this.c_thumb_compare_2.Child) = (null, null);
+            (this.c_thumb_compare_1.Child, this.c_thumb_compare_2.Child) = t;
 
-            (tb_thumb_compare_1.Text, tb_thumb_compare_2.Text) = (tb_thumb_compare_2.Text, tb_thumb_compare_1.Text);
+            (this.tb_thumb_compare_1.Text, this.tb_thumb_compare_2.Text) = (this.tb_thumb_compare_2.Text, this.tb_thumb_compare_1.Text);
 
         });
 
-        b_reload_compare.Click += (o, e) => Err.Handle(() =>
+        this.b_reload_compare.Click += (o, e) => Err.Handle(() =>
         {
             if (curr_compare_fname is null) return;
             begin_thumb_compare(curr_compare_fname);
@@ -562,10 +562,10 @@ public partial class MainWindow : Window
                 DragDropEffects.Move;
 
         }
-        grid_thumb_compare.DragEnter += drag_handler;
-        grid_thumb_compare.DragOver += drag_handler;
+        this.grid_thumb_compare.DragEnter += drag_handler;
+        this.grid_thumb_compare.DragOver += drag_handler;
 
-        grid_thumb_compare.Drop += (o, e) => Err.Handle(() =>
+        this.grid_thumb_compare.Drop += (o, e) => Err.Handle(() =>
         {
             var lst = drag_cache!.Value.lst;
             apply_file_lst(force_regen: true, lst);
@@ -573,7 +573,7 @@ public partial class MainWindow : Window
         });
 
         Closing += (o, e) => Err.Handle(clear_thumb_compare_file);
-        grid_thumb_compare.AllowDrop = true;
+        this.grid_thumb_compare.AllowDrop = true;
     }
 
 }

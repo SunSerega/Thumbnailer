@@ -63,20 +63,20 @@ public class ThumbGenerator
             {
                 if (!UInt32.TryParse(dir.Name, out var id))
                     throw new CacheFileLoadCanceledException($"1!Invalid ID");
-                var cfi = new CachedFileInfo(this, id, dir.FullName, InvokeCacheSizeChanged);
+                var cfi = new CachedFileInfo(this, id, dir.FullName, this.InvokeCacheSizeChanged);
                 purge_act = cfi.Erase;
                 var path = cfi.InpPath ??
                     throw new CacheFileLoadCanceledException($"2!No file is assigned");
                 // will be deleted by cleanup
                 //if (!File.Exists(path))
                 //    throw new CacheFileLoadCanceledException($"3!File [{path}] does not exist");
-                if (path.StartsWith(internal_files_base))
+                if (path.StartsWith(this.internal_files_base))
                     throw new CacheFileLoadCanceledException($"4!Cache referes to cache internals: [{path}]");
                 if (!all_file_paths.Add(path))
                 {
                     if (!conflicting_caches.TryGetValue(path, out var l))
                     {
-                        if (!files.TryRemove(path, out var old_cfi))
+                        if (!this.files.TryRemove(path, out var old_cfi))
                             throw new InvalidOperationException();
                         purge_acts.Add(old_cfi.Erase);
                         l = [old_cfi.Id];
@@ -85,7 +85,7 @@ public class ThumbGenerator
                     l.Add(id);
                     throw new CacheFileLoadCanceledException("");
                 }
-                if (!files.TryAdd(path, cfi))
+                if (!this.files.TryAdd(path, cfi))
                     throw new InvalidOperationException();
                 // Skip if thumb was already fully generated
                 // Even if it got deleted later, to save space
@@ -166,8 +166,8 @@ public class ThumbGenerator
                 try
                 {
                     Thread.Sleep(TimeSpan.FromMinutes(1));
-                    ClearInvalid();
-                    ClearExtraFiles();
+                    this.ClearInvalid();
+                    this.ClearExtraFiles();
                 }
                 catch (Exception e)
                 {
@@ -202,13 +202,13 @@ public class ThumbGenerator
             if (pos<0 || pos>1)
                 throw new InvalidOperationException();
 
-            if (!force_regen && pos==last_pos)
-                return last_otp_fname ?? throw null!;
+            if (!force_regen && pos==this.last_pos)
+                return this.last_otp_fname ?? throw null!;
 
             var otp_fname = extract(pos, change_subjob, on_pre_extract_progress);
 
-            last_otp_fname = otp_fname;
-            last_pos = pos;
+            this.last_otp_fname = otp_fname;
+            this.last_pos = pos;
 
             return otp_fname;
         }
@@ -229,7 +229,7 @@ public class ThumbGenerator
             get
             {
                 using var this_locker = new ObjectLocker(this);
-                return BitmapUtils.LoadUncached(CurrentThumbPath);
+                return BitmapUtils.LoadUncached(this.CurrentThumbPath);
             }
         }
 
@@ -249,20 +249,20 @@ public class ThumbGenerator
             public ICachedFileInfo CFI => cfi;
             public String Cause => cause;
 
-            public Boolean IsFreed => disposed || is_freed_check();
+            public Boolean IsFreed => this.disposed || is_freed_check();
 
             private Boolean disposed = false;
             public void Dispose() => cfi.EndUse(this, () =>
             {
-                if (disposed)
+                if (this.disposed)
                     throw new InvalidOperationException($"{this} was disposed too much");
-                disposed = true;
+                this.disposed = true;
             });
 
             public Boolean TryLetGoUndisposed()
             {
-                if (disposed) throw new InvalidOperationException();
-                if (!IsFreed) return false;
+                if (this.disposed) throw new InvalidOperationException();
+                if (!this.IsFreed) return false;
                 Log.Append($"{this} was free, but not properly disposed");
                 return true;
             }
@@ -311,10 +311,10 @@ public class ThumbGenerator
             this.gen = gen;
             this.id = id;
             CacheSizeChanged += on_cache_changed;
-            settings = new(cache_path);
+            this.settings = new(cache_path);
 
-            temps = new(this);
-            temps.InitRoot();
+            this.temps = new(this);
+            this.temps.InitRoot();
         }
 
         public CachedFileInfo(ThumbGenerator gen, UInt32 id, String cache_path, Action<Int64> on_cache_changed, String target_fname)
@@ -322,61 +322,61 @@ public class ThumbGenerator
         {
             if (!Path.IsPathRooted(target_fname))
                 throw new ArgumentException($"Path [{target_fname}] was not rooted", nameof(target_fname));
-            settings.InpPath = target_fname;
+            this.settings.InpPath = target_fname;
         }
 
         #endregion
 
         #region Properties
 
-        public UInt32 Id => id;
-        public String? InpPath => settings.InpPath;
-        public Boolean CanClearTemps => temps.CanClear;
-        public DateTime LastCacheUseTime => settings.LastCacheUseTime;
-        public String CurrentThumbPath => Path.Combine(settings.GetSettingsDir(), settings.CurrentThumb ??
+        public UInt32 Id => this.id;
+        public String? InpPath => this.settings.InpPath;
+        public Boolean CanClearTemps => this.temps.CanClear;
+        public DateTime LastCacheUseTime => this.settings.LastCacheUseTime;
+        public String CurrentThumbPath => Path.Combine(this.settings.GetSettingsDir(), this.settings.CurrentThumb ??
             throw new InvalidOperationException("Should not have been called before exiting .GenerateThumb")
         );
-        public Boolean CurrentThumbIsFinal => settings.CurrentThumbIsFinal;
-        public Int32 ChosenThumbOptionInd => settings.ChosenThumbOptionInd ??
+        public Boolean CurrentThumbIsFinal => this.settings.CurrentThumbIsFinal;
+        public Int32 ChosenThumbOptionInd => this.settings.ChosenThumbOptionInd ??
             throw new InvalidOperationException("Should not have been called before exiting .GenerateThumb");
         private Boolean error_generating = false;
         public Boolean IsDeletable =>
-            !File.Exists(InpPath) ||
-            !GlobalSettings.Instance.AllowedExts.MatchesFile(InpPath) ||
-            (error_generating && LastCacheUseTime+TimeSpan.FromSeconds(30) < DateTime.UtcNow);
+            !File.Exists(this.InpPath) ||
+            !GlobalSettings.Instance.AllowedExts.MatchesFile(this.InpPath) ||
+            (this.error_generating && this.LastCacheUseTime+TimeSpan.FromSeconds(30) < DateTime.UtcNow);
 
         #endregion
 
         #region ThumbSources
 
         private ThumbSource[]? thumb_sources;
-        public IReadOnlyList<ThumbSource> ThumbSources => thumb_sources ??
+        public IReadOnlyList<ThumbSource> ThumbSources => this.thumb_sources ??
             throw new InvalidOperationException("Should not have been called before handling GenerateThumb::on_regenerated");
 
         private void SetTempSource(ThumbSource source)
         {
-            settings.CurrentThumb = source.Extract(false,0.3, null!, null);
-            COMManip.ResetThumbFor(InpPath, TimeSpan.Zero);
+            this.settings.CurrentThumb = source.Extract(false,0.3, null!, null);
+            COMManip.ResetThumbFor(this.InpPath, TimeSpan.Zero);
         }
         private void SetSources(Action<String?> change_subjob, ThumbSource[] thumb_sources)
         {
-            if (settings.ChosenStreamPositions.Count != 0 && settings.ChosenStreamPositions.Count != thumb_sources.Length)
-                settings.ChosenStreamPositions = ChosenStreamPositionsInfo.Empty;
+            if (this.settings.ChosenStreamPositions.Count != 0 && this.settings.ChosenStreamPositions.Count != thumb_sources.Length)
+                this.settings.ChosenStreamPositions = ChosenStreamPositionsInfo.Empty;
             this.thumb_sources = thumb_sources;
-            ApplySourceAt(true, change_subjob, settings.ChosenThumbOptionInd??thumb_sources.Length-1, null, out _, null);
+            this.ApplySourceAt(true, change_subjob, this.settings.ChosenThumbOptionInd??thumb_sources.Length-1, null, out _, null);
         }
         private void ResetSources()
         {
-            thumb_sources = null;
+            this.thumb_sources = null;
             //if (run_gc) GC.Collect();
         }
 
         public void ApplySourceAt(Boolean force_regen, Action<String?> change_subjob, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress)
         {
             using var this_locker = new ObjectLocker(this);
-            var source = ThumbSources[ind];
+            var source = this.ThumbSources[ind];
 
-            Double pos = in_pos ?? settings.ChosenStreamPositions[ind];
+            Double pos = in_pos ?? this.settings.ChosenStreamPositions[ind];
             out_pos = pos;
 
             String res;
@@ -389,16 +389,16 @@ public class ThumbGenerator
                 return;
             }
 
-            settings.ChosenThumbOptionInd = ind;
-            if (settings.ChosenStreamPositions[ind] != pos)
-                settings.ChosenStreamPositions = settings.ChosenStreamPositions.WithPos(ThumbSources.Count, ind, pos);
+            this.settings.ChosenThumbOptionInd = ind;
+            if (this.settings.ChosenStreamPositions[ind] != pos)
+                this.settings.ChosenStreamPositions = this.settings.ChosenStreamPositions.WithPos(this.ThumbSources.Count, ind, pos);
 
-            var base_path = settings.GetSettingsDir() + @"\";
+            var base_path = this.settings.GetSettingsDir() + @"\";
             if (res.StartsWith(base_path))
                 res = res[base_path.Length..];
 
-            settings.CurrentThumb = res;
-            COMManip.ResetThumbFor(InpPath, on_pre_extract_progress is null ? TimeSpan.Zero : TimeSpan.FromSeconds(0.1));
+            this.settings.CurrentThumb = res;
+            COMManip.ResetThumbFor(this.InpPath, on_pre_extract_progress is null ? TimeSpan.Zero : TimeSpan.FromSeconds(0.1));
         }
 
         #endregion
@@ -408,29 +408,29 @@ public class ThumbGenerator
         private ConcurrentDictionary<ICachedFileInfo.CacheUse, Byte> use_list = new();
         private readonly OneToManyLock use_list_lock = new();
 
-        public ICachedFileInfo.CacheUse BeginUse(String cause, Func<Boolean> is_freed_check) => use_list_lock.ManyLocked(() =>
+        public ICachedFileInfo.CacheUse BeginUse(String cause, Func<Boolean> is_freed_check) => this.use_list_lock.ManyLocked(() =>
         {
             var use = new ICachedFileInfo.CacheUse(this, cause, is_freed_check);
-            if (!use_list.TryAdd(use, 0))
+            if (!this.use_list.TryAdd(use, 0))
                 throw new InvalidOperationException();
             return use;
         });
-        public void EndUse(ICachedFileInfo.CacheUse use, Action? finish_while_locked) => use_list_lock.ManyLocked(() =>
+        public void EndUse(ICachedFileInfo.CacheUse use, Action? finish_while_locked) => this.use_list_lock.ManyLocked(() =>
         {
-            if (!use_list.TryRemove(use, out _))
-                throw new InvalidOperationException($"Cache[{Id}] use for [{InpPath}] ({use.Cause}) was already freed");
+            if (!this.use_list.TryRemove(use, out _))
+                throw new InvalidOperationException($"Cache[{this.Id}] use for [{this.InpPath}] ({use.Cause}) was already freed");
             finish_while_locked?.Invoke();
-            if (use_list.IsEmpty)
+            if (this.use_list.IsEmpty)
             {
                 // No .TrimExcess
                 // But should be fine, because
                 // .BeginUse would be invalid after this .EndUse
-                use_list = new();
-                ResetSources();
+                this.use_list = new();
+                this.ResetSources();
             }
         });
 
-        private Boolean TryEmptyUseList(Action act) => use_list_lock.OneLocked(() =>
+        private Boolean TryEmptyUseList(Action act) => this.use_list_lock.OneLocked(() =>
         {
 
             var use_list = new List<ICachedFileInfo.CacheUse>(this.use_list.Count);
@@ -496,28 +496,28 @@ public class ThumbGenerator
         private static Int64 FileSize(String fname) => new FileInfo(fname).Length;
         private Boolean DeleteFile(String fname)
         {
-            if (!fname.StartsWith(settings.GetSettingsDir()))
+            if (!fname.StartsWith(this.settings.GetSettingsDir()))
                 throw new InvalidOperationException(fname);
             using var this_locker = new ObjectLocker(this);
             if (!File.Exists(fname))
                 return false;
             var sz = FileSize(fname);
             File.Delete(fname);
-            InvokeCacheSizeChanged(-sz);
+            this.InvokeCacheSizeChanged(-sz);
             return true;
         }
 
         private static Int64 DirSize(String dir) => Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Sum(FileSize);
         private Boolean DeleteDir(String dir)
         {
-            if (!dir.StartsWith(settings.GetSettingsDir()))
+            if (!dir.StartsWith(this.settings.GetSettingsDir()))
                 throw new InvalidOperationException(dir);
             using var this_locker = new ObjectLocker(this);
             if (!Directory.Exists(dir))
                 return false;
             var sz = DirSize(dir);
             Directory.Delete(dir, true);
-            InvokeCacheSizeChanged(-sz);
+            this.InvokeCacheSizeChanged(-sz);
             return true;
         }
 
@@ -528,9 +528,9 @@ public class ThumbGenerator
             private Boolean IsRoot => cfi.temps == this;
             private void OnChanged()
             {
-                if (!IsRoot) return;
+                if (!this.IsRoot) return;
                 var common_path = cfi.settings.GetSettingsDir() + @"\";
-                cfi.settings.TempsList = new(d
+                cfi.settings.TempsList = new(this.d
                     .Where(kvp => kvp.Value.IsDeletable)
                     .Select(kvp =>
                     {
@@ -560,28 +560,28 @@ public class ThumbGenerator
                     throw new FormatException(temp_name);
                 if (";".Any(temp.Path.Contains))
                     throw new FormatException(temp.Path);
-                d.Add(temp_name, temp);
-                OnChanged();
+                this.d.Add(temp_name, temp);
+                this.OnChanged();
                 return temp;
             }
             private GenerationTemp AddNew(String temp_name, GenerationTemp temp)
             {
                 // delete last gen leftovers
                 temp.Dispose();
-                return AddExisting(temp_name, temp);
+                return this.AddExisting(temp_name, temp);
             }
             public void InitRoot()
             {
-                if (!IsRoot) throw new InvalidOperationException();
+                if (!this.IsRoot) throw new InvalidOperationException();
 
-                if (d.Count!=0) throw new InvalidOperationException();
-                d.Add("settings", new GenerationTemp(cfi.settings.GetSettingsFile(), null));
-                d.Add("settings backup", new GenerationTemp(cfi.settings.GetSettingsBackupFile(), null));
+                if (this.d.Count!=0) throw new InvalidOperationException();
+                this.d.Add("settings", new GenerationTemp(cfi.settings.GetSettingsFile(), null));
+                this.d.Add("settings backup", new GenerationTemp(cfi.settings.GetSettingsBackupFile(), null));
 
                 cfi.settings.TempsList.ForEach((temp_name, temp_path) =>
                 {
                     temp_path = Path.Combine(cfi.settings.GetSettingsDir(), temp_path);
-                    if (d.TryGetValue(temp_name, out var old_temp))
+                    if (this.d.TryGetValue(temp_name, out var old_temp))
                     {
                         if (old_temp.IsDeletable || old_temp.Path != temp_path)
                             throw new InvalidOperationException($"{cfi.settings.GetSettingsDir()}: {temp_name}");
@@ -594,7 +594,7 @@ public class ThumbGenerator
                         temp = new(temp_path, dir => cfi.DeleteDir(dir));
                     else
                         return;
-                    d.Add(temp_name, temp);
+                    this.d.Add(temp_name, temp);
                 });
 
                 //if (!d.ContainsKey("thumb file"))
@@ -605,32 +605,32 @@ public class ThumbGenerator
                 //        d.Add("thumb file", new GenerationTemp(fname, fname => cfi.DeleteFile(fname)));
                 //}
 
-                OnChanged();
+                this.OnChanged();
             }
-            public GenerationTemp AddFile(String temp_name, String fname) => AddNew(temp_name, new GenerationTemp(
+            public GenerationTemp AddFile(String temp_name, String fname) => this.AddNew(temp_name, new GenerationTemp(
                 Path.Combine(cfi.settings.GetSettingsDir(), fname),
                 fname => cfi.DeleteFile(fname)
             ));
-            public GenerationTemp AddDir(String temp_name, String dir) => AddNew(temp_name, new GenerationTemp(
+            public GenerationTemp AddDir(String temp_name, String dir) => this.AddNew(temp_name, new GenerationTemp(
                 Path.Combine(cfi.settings.GetSettingsDir(), dir),
                 dir => cfi.DeleteDir(dir)
             ));
 
             public GenerationTemp? TryRemove(String temp_name)
             {
-                if (!d.Remove(temp_name, out var t))
+                if (!this.d.Remove(temp_name, out var t))
                     return null;
                 t.Dispose();
-                OnChanged();
+                this.OnChanged();
                 return t;
             }
 
             public Int32 DeleteExtraFiles()
             {
-                if (!IsRoot) throw new InvalidOperationException();
-                d.TrimExcess();
-                var non_del = new HashSet<String>(d.Count);
-                foreach (var t in d.Values)
+                if (!this.IsRoot) throw new InvalidOperationException();
+                this.d.TrimExcess();
+                var non_del = new HashSet<String>(this.d.Count);
+                foreach (var t in this.d.Values)
                     if (!non_del.Add(t.Path))
                         throw new InvalidOperationException();
 
@@ -661,36 +661,36 @@ public class ThumbGenerator
 
             public void GiveToCFI(String temp_name)
             {
-                if (IsRoot) throw new InvalidOperationException();
-                if (!d.Remove(temp_name, out var t))
+                if (this.IsRoot) throw new InvalidOperationException();
+                if (!this.d.Remove(temp_name, out var t))
                     throw new InvalidOperationException(temp_name);
                 cfi.temps.AddExisting(temp_name, t);
             }
 
-            public Boolean CanClear => d.Values.Any(t=>t.IsDeletable);
+            public Boolean CanClear => this.d.Values.Any(t=>t.IsDeletable);
             public void Clear()
             {
-                foreach (var (temp_name,_) in d.Where(kvp=>kvp.Value.IsDeletable).ToArray())
+                foreach (var (temp_name,_) in this.d.Where(kvp=>kvp.Value.IsDeletable).ToArray())
                 {
-                    if (TryRemove(temp_name) is null)
+                    if (this.TryRemove(temp_name) is null)
                         throw new InvalidOperationException();
                 }
             }
             public void VerifyEmpty()
             {
-                if (!CanClear) return;
+                if (!this.CanClear) return;
                 throw new InvalidOperationException();
             }
 
             public void Dispose()
             {
-                if (IsRoot)
+                if (this.IsRoot)
                     throw new InvalidOperationException();
-                if (d.Values.Any(t => !t.IsDeletable))
+                if (this.d.Values.Any(t => !t.IsDeletable))
                     throw new InvalidOperationException();
                 try
                 {
-                    foreach (var temp in d.Values)
+                    foreach (var temp in this.d.Values)
                         temp.Dispose();
                 }
                 catch (Exception e)
@@ -709,19 +709,19 @@ public class ThumbGenerator
         {
             using var this_locker = ObjectLocker.TryLock(this);
             if (this_locker is null) return 0;
-            return temps.DeleteExtraFiles();
+            return this.temps.DeleteExtraFiles();
         }
 
         public Boolean TryClearTemps()
         {
             using var this_locker = ObjectLocker.TryLock(this);
             if (this_locker is null) return false;
-            return TryEmptyUseList(() =>
+            return this.TryEmptyUseList(() =>
             {
-                settings.LastInpChangeTime = DateTime.MinValue;
-                settings.LastCacheUseTime = DateTime.MinValue;
-                settings.CurrentThumb = null;
-                temps.Clear();
+                this.settings.LastInpChangeTime = DateTime.MinValue;
+                this.settings.LastCacheUseTime = DateTime.MinValue;
+                this.settings.CurrentThumb = null;
+                this.temps.Clear();
             });
         }
 
@@ -772,7 +772,7 @@ public class ThumbGenerator
                 {
                     var l = ObjectLocker.TryLock(this);
                     if (l is not null) return l;
-                    if (gen_jobs_assigned != 0) return null;
+                    if (this.gen_jobs_assigned != 0) return null;
                 }
             }
 
@@ -783,26 +783,26 @@ public class ThumbGenerator
                     //ResetSources(false);
                     return null;
                 }
-                return BeginUse(cause, is_unused_check);
+                return this.BeginUse(cause, is_unused_check);
             }
 
-            if (is_erased) return null;
+            if (this.is_erased) return null;
             using var this_locker = TryLockThis();
-            if (is_erased) return null;
+            if (this.is_erased) return null;
             if (this_locker is null) return make_cache_use();
 
-            var inp_fname = settings.InpPath ?? throw new InvalidOperationException();
+            var inp_fname = this.settings.InpPath ?? throw new InvalidOperationException();
             var otp_temp_name = "thumb file";
 
             if (!File.Exists(inp_fname))
             {
                 Log.Append($"Asked thumb for missing file [{inp_fname}]");
-                SetTempSource(CommonThumbSources.Broken);
+                this.SetTempSource(CommonThumbSources.Broken);
                 return make_cache_use();
             }
 
             if (set_cache_use_time)
-                settings.LastCacheUseTime = DateTime.UtcNow;
+                this.settings.LastCacheUseTime = DateTime.UtcNow;
             var write_time = new[]{
                 File.GetLastWriteTimeUtc(inp_fname),
                 // this can get stuck accessing input file to make thumb,
@@ -811,10 +811,10 @@ public class ThumbGenerator
                 new FileInfo(inp_fname).CreationTimeUtc,
             }.Max();
 
-            if (settings.CurrentThumbIsFinal && (settings.CurrentThumb==null || !File.Exists(CurrentThumbPath)))
-                settings.CurrentThumbIsFinal = false;
+            if (this.settings.CurrentThumbIsFinal && (this.settings.CurrentThumb==null || !File.Exists(this.CurrentThumbPath)))
+                this.settings.CurrentThumbIsFinal = false;
 
-            if (!force_regen && settings.LastInpChangeTime == write_time && settings.CurrentThumbIsFinal)
+            if (!force_regen && this.settings.LastInpChangeTime == write_time && this.settings.CurrentThumbIsFinal)
                 return make_cache_use();
 
             {
@@ -824,23 +824,23 @@ public class ThumbGenerator
                 // (to avoid trying to regen file currently being torrented)
                 if (total_wait > waited)
                 {
-                    temps.TryRemove(otp_temp_name);
-                    temps.VerifyEmpty();
-                    settings.CurrentThumbIsFinal = false;
-                    SetTempSource(CommonThumbSources.Waiting);
-                    delayed_gen_args = (cause, on_regenerated, force_regen);
+                    this.temps.TryRemove(otp_temp_name);
+                    this.temps.VerifyEmpty();
+                    this.settings.CurrentThumbIsFinal = false;
+                    this.SetTempSource(CommonThumbSources.Waiting);
+                    this.delayed_gen_args = (cause, on_regenerated, force_regen);
                     delayed_gen.TriggerPostpone(this, total_wait-waited);
                     return make_cache_use();
                 }
             }
-            
-            temps.TryRemove(otp_temp_name);
-            temps.VerifyEmpty();
-            settings.CurrentThumbIsFinal = false;
-            SetTempSource(CommonThumbSources.Ungenerated);
 
-            if (on_regenerated!=null || gen_acts.IsEmpty)
-                gen_acts.Enqueue(change_subjob =>
+            this.temps.TryRemove(otp_temp_name);
+            this.temps.VerifyEmpty();
+            this.settings.CurrentThumbIsFinal = false;
+            this.SetTempSource(CommonThumbSources.Ungenerated);
+
+            if (on_regenerated!=null || this.gen_acts.IsEmpty)
+                this.gen_acts.Enqueue(change_subjob =>
                 {
                     // For now have removed the setting for this
                     //var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -923,7 +923,7 @@ public class ThumbGenerator
                         enc.Frames.Add(BitmapFrame.Create(bitmap));
                         using (Stream fs = File.Create(otp_fname))
                             enc.Save(fs);
-                        InvokeCacheSizeChanged(+FileSize(otp_fname));
+                        this.InvokeCacheSizeChanged(+FileSize(otp_fname));
                         change_subjob(null);
 
                     }
@@ -1048,7 +1048,7 @@ public class ThumbGenerator
                                             pre_extracted_strong_ref = new Byte[]?[frame_count];
                                             pre_extracted_weak_ref.SetTarget(pre_extracted_strong_ref);
 
-                                            gen.thr_pool.AddJob($"pre extract [{stream_ind}] for [{inp_fname}]", change_subjob =>
+                                            this.gen.thr_pool.AddJob($"pre extract [{stream_ind}] for [{inp_fname}]", change_subjob =>
                                             {
                                                 var res = pre_extracted_strong_ref;
                                                 pre_extracted_strong_ref = null;
@@ -1112,7 +1112,7 @@ public class ThumbGenerator
                                         using var l_temps = new LocalTempsList(this);
                                         var args = new List<String>();
 
-                                        temps.TryRemove(otp_temp_name);
+                                        this.temps.TryRemove(otp_temp_name);
                                         var otp_temp = l_temps.AddFile(otp_temp_name, "thumb.png");
                                         var otp_fname = otp_temp.Path;
 
@@ -1183,7 +1183,7 @@ public class ThumbGenerator
                                             execute_in: ffmpeg_path,
                                             handle_inp: handle_inp
                                         ).Wait();
-                                        InvokeCacheSizeChanged(+FileSize(otp_fname));
+                                        this.InvokeCacheSizeChanged(+FileSize(otp_fname));
                                         change_subjob(null);
 
                                         if (global_dur_s!="")
@@ -1201,7 +1201,7 @@ public class ThumbGenerator
                                         if (File.Exists(inp_fname))
                                             Log.Append($"Error making thumb for [{inp_fname}]: {e}");
                                         //Err.Handle(e);
-                                        error_generating = true;
+                                        this.error_generating = true;
                                         return CommonThumbSources.Broken.Extract(false, 0, null!, null);
                                     }
                                 }));
@@ -1271,7 +1271,7 @@ public class ThumbGenerator
                                 using var l_temps = new LocalTempsList(this);
                                 var args = new List<String>();
 
-                                temps.TryRemove(otp_temp_name);
+                                this.temps.TryRemove(otp_temp_name);
                                 var otp_temp = l_temps.AddFile(otp_temp_name, "thumb.png");
                                 var otp_fname = otp_temp.Path;
 
@@ -1286,24 +1286,24 @@ public class ThumbGenerator
 
                     }
 
-                    using var init_source_use = BeginUse("Initial source use", () => false);
+                    using var init_source_use = this.BeginUse("Initial source use", () => false);
                     curr_gen_thumb_sources = [.. sources];
-                    SetSources(change_subjob, curr_gen_thumb_sources);
+                    this.SetSources(change_subjob, curr_gen_thumb_sources);
 
-                    settings.LastInpChangeTime = write_time;
-                    settings.CurrentThumbIsFinal = true;
+                    this.settings.LastInpChangeTime = write_time;
+                    this.settings.CurrentThumbIsFinal = true;
 
                     on_regenerated?.Invoke(this);
                 });
 
-            if (1==Interlocked.Increment(ref gen_jobs_assigned))
-                this.gen_job_obj = gen.thr_pool.AddJob($"Generating thumb for [{inp_fname}] because {cause}", change_subjob =>
+            if (1==Interlocked.Increment(ref this.gen_jobs_assigned))
+                this.gen_job_obj = this.gen.thr_pool.AddJob($"Generating thumb for [{inp_fname}] because {cause}", change_subjob =>
                 {
                     do
                     {
                         try
                         {
-                            if (!gen_acts.TryDequeue(out var act))
+                            if (!this.gen_acts.TryDequeue(out var act))
                                 continue;
                             if (this.has_shut_down) return;
                             using var this_locker = new ObjectLocker(this);
@@ -1315,18 +1315,18 @@ public class ThumbGenerator
                             if (File.Exists(inp_fname))
                                 Err.Handle(e);
                         }
-                    } while (0!=Interlocked.Decrement(ref gen_jobs_assigned));
+                    } while (0!=Interlocked.Decrement(ref this.gen_jobs_assigned));
                     this.gen_job_obj = null;
                 });
             else if (this.gen_job_obj is CustomThreadPool.ThreadPoolJobHeader gen_job_obj)
-                gen.thr_pool.BumpJob(gen_job_obj);
+                this.gen.thr_pool.BumpJob(gen_job_obj);
 
             return make_cache_use();
         }
 
         public void WaitThumbFinal()
         {
-            while (!settings.CurrentThumbIsFinal)
+            while (!this.settings.CurrentThumbIsFinal)
                 ;
         }
 
@@ -1338,13 +1338,13 @@ public class ThumbGenerator
         public void Erase()
         {
             using var this_locker = new ObjectLocker(this);
-            if (is_erased)
+            if (this.is_erased)
                 throw new InvalidOperationException();
-            is_erased = true;
+            this.is_erased = true;
 
-            Shutdown(erase: true);
-            DeleteDir(settings.GetSettingsDir());
-            COMManip.ResetThumbFor(InpPath, TimeSpan.Zero);
+            this.Shutdown(erase: true);
+            this.DeleteDir(this.settings.GetSettingsDir());
+            COMManip.ResetThumbFor(this.InpPath, TimeSpan.Zero);
         }
 
         // Shutdown without erasing is when exiting
@@ -1352,12 +1352,12 @@ public class ThumbGenerator
         public void Shutdown(Boolean erase)
         {
             using var this_locker = new ObjectLocker(this);
-            if (has_shut_down)
+            if (this.has_shut_down)
                 throw new InvalidOperationException();
-            has_shut_down = true;
+            this.has_shut_down = true;
 
             if (erase)
-                settings.Shutdown();
+                this.settings.Shutdown();
         }
 
         #endregion
@@ -1379,16 +1379,16 @@ public class ThumbGenerator
     {
         // Cannot add concurently, because .GetOrAdd can create
         // multiple instances of cfi for the same fname in different threads
-        if (files.TryGetValue(fname, out var cfi)) return cfi;
-        using var files_locker = new ObjectLocker(files);
-        if (files.TryGetValue(fname, out cfi)) return cfi;
+        if (this.files.TryGetValue(fname, out var cfi)) return cfi;
+        using var files_locker = new ObjectLocker(this.files);
+        if (this.files.TryGetValue(fname, out cfi)) return cfi;
         while (true)
         {
-            var id = Interlocked.Increment(ref last_used_id);
-            var cache_file_dir = cache_dir.CreateSubdirectory(id.ToString());
+            var id = Interlocked.Increment(ref this.last_used_id);
+            var cache_file_dir = this.cache_dir.CreateSubdirectory(id.ToString());
             if (cache_file_dir.EnumerateFileSystemInfos().Any()) continue;
-            cfi = new(this, id, cache_file_dir.FullName, InvokeCacheSizeChanged, fname);
-            if (!files.TryAdd(fname, cfi))
+            cfi = new(this, id, cache_file_dir.FullName, this.InvokeCacheSizeChanged, fname);
+            if (!this.files.TryAdd(fname, cfi))
                 throw new InvalidOperationException();
             return cfi;
         }
@@ -1402,8 +1402,8 @@ public class ThumbGenerator
     )
     {
         fname = Path.GetFullPath(fname);
-        if (!fname.StartsWith(internal_files_base))
-            return GetCFI(fname).GenerateThumb(cause, is_unused_check, on_regenerated, force_regen, true);
+        if (!fname.StartsWith(this.internal_files_base))
+            return this.GetCFI(fname).GenerateThumb(cause, is_unused_check, on_regenerated, force_regen, true);
         if (is_unused_check!=null && Path.GetExtension(fname) == ".png")
             return new IdentityCFI(fname).BeginUse(cause, is_unused_check);
         return null;
@@ -1414,17 +1414,17 @@ public class ThumbGenerator
         String cause, Func<Boolean> is_unused_check,
         Action<ICachedFileInfo>? on_regenerated,
         Boolean force_regen
-    ) => purge_lock.ManyLocked(() => InternalGen(fname, cause, is_unused_check, on_regenerated, force_regen));
+    ) => this.purge_lock.ManyLocked(() => this.InternalGen(fname, cause, is_unused_check, on_regenerated, force_regen));
 
-    public void MassGenerate(IEnumerable<(String fname, Boolean force_regen)> lst) => purge_lock.ManyLocked(() =>
+    public void MassGenerate(IEnumerable<(String fname, Boolean force_regen)> lst) => this.purge_lock.ManyLocked(() =>
     {
         foreach (var (fname, force_regen) in lst)
-            InternalGen(fname, nameof(MassGenerate), null, null, force_regen);
+            this.InternalGen(fname, nameof(MassGenerate), null, null, force_regen);
     });
 
-    public void RegenAll(Boolean force_regen) => thr_pool.AddJob(nameof(RegenAll), change_subjob => purge_lock.ManyLocked(() =>
+    public void RegenAll(Boolean force_regen) => this.thr_pool.AddJob(nameof(RegenAll), change_subjob => this.purge_lock.ManyLocked(() =>
     {
-        var cfis = files.Values.ToArray();
+        var cfis = this.files.Values.ToArray();
         for (var i = 0; i<cfis.Length; i++)
         {
             change_subjob($"{i}/{cfis.Length} ({i/(Double)cfis.Length:P2})");
@@ -1440,30 +1440,30 @@ public class ThumbGenerator
 
     public Boolean ClearOne(String fname)
     {
-        if (!files.TryRemove(fname, out var cfi)) return false;
+        if (!this.files.TryRemove(fname, out var cfi)) return false;
         cfi.Erase();
         return true;
     }
 
     public Int32 ClearInvalid() {
-        var c = purge_lock.OneLocked(() =>
+        var c = this.purge_lock.OneLocked(() =>
         {
-            var to_remove = new List<KeyValuePair<String, CachedFileInfo>>(files.Count);
-            foreach (var kvp in files)
+            var to_remove = new List<KeyValuePair<String, CachedFileInfo>>(this.files.Count);
+            foreach (var kvp in this.files)
                 if (kvp.Value.IsDeletable)
                     to_remove.Add(kvp);
 
             foreach (var kvp in to_remove)
             {
-                if (!files.TryRemove(kvp))
+                if (!this.files.TryRemove(kvp))
                     throw new InvalidOperationException();
                 kvp.Value.Erase();
             }
 
             if (to_remove.Count!=0)
             {
-                last_used_id = 0;
-                InvokeCacheSizeChanged(0);
+                this.last_used_id = 0;
+                this.InvokeCacheSizeChanged(0);
             }
 
             return to_remove.Count;
@@ -1475,10 +1475,10 @@ public class ThumbGenerator
 
     public Int32 ClearExtraFiles()
     {
-        var c = purge_lock.OneLocked(() =>
+        var c = this.purge_lock.OneLocked(() =>
         {
             var c = 0;
-            foreach (var cfi in files.Values)
+            foreach (var cfi in this.files.Values)
                 c += cfi.DeleteExtraFiles();
             return c;
         }, with_priority: false);
@@ -1486,14 +1486,14 @@ public class ThumbGenerator
         return c;
     }
 
-    public void ClearOldest(Int64 size_to_clear) => purge_lock.OneLocked(() =>
+    public void ClearOldest(Int64 size_to_clear) => this.purge_lock.OneLocked(() =>
     {
         void size_change_handler(Int64 size_change) => size_to_clear += size_change;
         CacheSizeChanged += size_change_handler;
         try
         {
 
-            foreach (var cfi in files.Values.AsParallel().Where(cfi => cfi.CanClearTemps).OrderBy(cfi => cfi.LastCacheUseTime))
+            foreach (var cfi in this.files.Values.AsParallel().Where(cfi => cfi.CanClearTemps).OrderBy(cfi => cfi.LastCacheUseTime))
             {
                 if (Common.IsShuttingDown)
                     break;
@@ -1508,13 +1508,13 @@ public class ThumbGenerator
         }
     }, with_priority: false);
 
-    public void ClearAll(Action<String?> change_subjob) => purge_lock.OneLocked(() =>
+    public void ClearAll(Action<String?> change_subjob) => this.purge_lock.OneLocked(() =>
     {
-        while (!files.IsEmpty)
+        while (!this.files.IsEmpty)
             try
             {
-                change_subjob($"left: {files.Count}");
-                if (!files.TryRemove(files.Keys.First(), out var cfi))
+                change_subjob($"left: {this.files.Count}");
+                if (!this.files.TryRemove(this.files.Keys.First(), out var cfi))
                     continue;
                 cfi.Erase();
             }
@@ -1522,8 +1522,8 @@ public class ThumbGenerator
             {
                 Err.Handle(e);
             }
-        last_used_id = 0;
-        InvokeCacheSizeChanged(0);
+        this.last_used_id = 0;
+        this.InvokeCacheSizeChanged(0);
         Console.Beep();
         //Common.CurrentApp.Dispatcher.Invoke(() =>
         //    CustomMessageBox.ShowOK("Done clearing cache!", Common.CurrentApp.MainWindow)
@@ -1534,10 +1534,10 @@ public class ThumbGenerator
 
     public void Shutdown()
     {
-        foreach (var cfi in files.Values)
+        foreach (var cfi in this.files.Values)
             cfi.Shutdown(erase: false);
-        lock_file.Close();
-        File.Delete(Path.Combine(cache_dir.FullName, ".lock"));
+        this.lock_file.Close();
+        File.Delete(Path.Combine(this.cache_dir.FullName, ".lock"));
     }
 
 }

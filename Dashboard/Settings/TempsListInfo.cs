@@ -14,7 +14,7 @@ public readonly struct TempsListInfo : IEquatable<TempsListInfo>, ISettingsSavea
     public TempsListInfo((String name, String path)[] temps)
     {
         this.temps = temps;
-        ForEach((name, path) =>
+        this.ForEach((name, path) =>
         {
             if ("=;".Any(name.Contains))
                 throw new FormatException($"Invalid symbol in temp name: {name}");
@@ -26,7 +26,7 @@ public readonly struct TempsListInfo : IEquatable<TempsListInfo>, ISettingsSavea
 
     public void ForEach(Action<String, String> act)
     {
-        foreach (var (name, path) in temps)
+        foreach (var (name, path) in this.temps)
             act(name, path);
     }
 
@@ -44,7 +44,7 @@ public readonly struct TempsListInfo : IEquatable<TempsListInfo>, ISettingsSavea
     public static Boolean operator !=(TempsListInfo a, TempsListInfo b) => !(a==b);
     public Boolean Equals(TempsListInfo other) => this==other;
     public override Boolean Equals(Object? obj) => obj is TempsListInfo other && this==other;
-    public override Int32 GetHashCode() => HashCode.Combine(temps);
+    public override Int32 GetHashCode() => HashCode.Combine(this.temps);
 
     public static TempsListInfo Parse(String s) =>
         new(s.Split(';').ToArray(p =>
@@ -54,7 +54,7 @@ public readonly struct TempsListInfo : IEquatable<TempsListInfo>, ISettingsSavea
                 throw new FormatException(p);
             return (parts[0], parts[1]);
         }));
-    public override String ToString() => temps.Select(t => $"{t.name}={t.path}").JoinToString(';');
+    public override String ToString() => this.temps.Select(t => $"{t.name}={t.path}").JoinToString(';');
 
     static String ISettingsSaveable<TempsListInfo>.SerializeSetting(TempsListInfo setting) => setting.ToString();
     static TempsListInfo ISettingsSaveable<TempsListInfo>.DeserializeSetting(String setting) => Parse(setting);

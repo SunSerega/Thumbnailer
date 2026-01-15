@@ -21,15 +21,15 @@ public partial class FileChooser : Window
 {
     public FileChooser(Action<IEnumerable<String>> on_confirm)
     {
-        InitializeComponent();
-        Owner = WPFCommon.CurrentApp!.MainWindow;
+        this.InitializeComponent();
+        this.Owner = WPFCommon.CurrentApp!.MainWindow;
 
         void reset_dialog_location()
         {
             var currentScreen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             var workingArea = currentScreen.WorkingArea;
-            Left = workingArea.Left + (workingArea.Width - ActualWidth) / 2;
-            Top = workingArea.Top + (workingArea.Height - ActualHeight) / 2;
+            this.Left = workingArea.Left + (workingArea.Width - this.ActualWidth) / 2;
+            this.Top = workingArea.Top + (workingArea.Height - this.ActualHeight) / 2;
         }
 
         SizeChanged += (o, e) => Err.Handle(reset_dialog_location);
@@ -39,18 +39,18 @@ public partial class FileChooser : Window
             GlobalSettings.Instance.LastComparedFile = null;
         if (GlobalSettings.Instance.LastComparedFile != null)
         {
-            tb_choise.Text = GlobalSettings.Instance.LastComparedFile;
-            tb_choise.SelectAll();
+            this.tb_choise.Text = GlobalSettings.Instance.LastComparedFile;
+            this.tb_choise.SelectAll();
         }
-        tb_choise.Focus();
+        this.tb_choise.Focus();
 
         void confirm(IEnumerable<String> res)
         {
             on_confirm(res);
-            Close();
+            this.Close();
         }
 
-        b_open_system_chooser.Click += (o, e) => Err.Handle(() =>
+        this.b_open_system_chooser.Click += (o, e) => Err.Handle(() =>
         {
             var openFileDialog = new Microsoft.Win32.OpenFileDialog
             {
@@ -60,7 +60,7 @@ public partial class FileChooser : Window
             };
 
             {
-                var path = tb_choise.Text;
+                var path = this.tb_choise.Text;
                 while (true)
                 {
                     path = Path.GetDirectoryName(path);
@@ -88,7 +88,7 @@ public partial class FileChooser : Window
         {
             if (e.Key == Key.Enter)
             {
-                var path = tb_choise.Text;
+                var path = this.tb_choise.Text;
 
                 if (!File.Exists(path) && !Directory.Exists(path))
                 {
@@ -101,7 +101,7 @@ public partial class FileChooser : Window
             }
             else if (e.Key == Key.Escape)
             {
-                Close();
+                this.Close();
                 e.Handled = true;
             }
         });
@@ -114,12 +114,12 @@ public sealed class SquareDecorator : Decorator
 
     protected override Size MeasureOverride(Size constraint)
     {
-        if (Child is null)
+        if (this.Child is null)
             return default;
         var len = Math.Min(constraint.Width, constraint.Height);
 
-        Child.Measure(new(len, len));
-        len = Math.Max(Child.DesiredSize.Width, Child.DesiredSize.Height);
+        this.Child.Measure(new(len, len));
+        len = Math.Max(this.Child.DesiredSize.Width, this.Child.DesiredSize.Height);
 
         return new(len, len);
     }
@@ -128,7 +128,7 @@ public sealed class SquareDecorator : Decorator
     {
         var len = Math.Min(arrangeSize.Width, arrangeSize.Height);
 
-        Child?.Arrange(new(
+        this.Child?.Arrange(new(
             (arrangeSize.Width-len)/2, (arrangeSize.Height-len)/2,
             len, len
         ));

@@ -9,29 +9,29 @@ namespace Dashboard;
 public partial class ThumbCompareViewer : UserControl
 {
 
-    public ThumbCompareViewer() => InitializeComponent();
+    public ThumbCompareViewer() => this.InitializeComponent();
 
     public void Set(BitmapSource? source)
     {
         if (source is null)
-            b.Child = null;
+            this.b.Child = null;
         else
         {
-            b.Child = new Image() { Source = source };
-            b.MaxWidth = source.Width;
-            b.MaxHeight = source.Height;
+            this.b.Child = new Image() { Source = source };
+            this.b.MaxWidth = source.Width;
+            this.b.MaxHeight = source.Height;
         }
-        HorizontalAlignment = HorizontalAlignment.Center;
-        VerticalAlignment = VerticalAlignment.Center;
+        this.HorizontalAlignment = HorizontalAlignment.Center;
+        this.VerticalAlignment = VerticalAlignment.Center;
     }
 
     public void Reset()
     {
-        b.Child = null;
-        b.MaxWidth = Double.PositiveInfinity;
-        b.MaxHeight = Double.PositiveInfinity;
-        HorizontalAlignment = HorizontalAlignment.Stretch;
-        VerticalAlignment = VerticalAlignment.Stretch;
+        this.b.Child = null;
+        this.b.MaxWidth = Double.PositiveInfinity;
+        this.b.MaxHeight = Double.PositiveInfinity;
+        this.HorizontalAlignment = HorizontalAlignment.Stretch;
+        this.VerticalAlignment = VerticalAlignment.Stretch;
     }
 
 }

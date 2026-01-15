@@ -62,7 +62,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
 
     public (Double v, Int32 scale_ind) Split()
     {
-        var v = (Double)in_bytes;
+        var v = (Double)this.in_bytes;
         
         if (byte_scales.Length==0)
             throw new NotImplementedException();
@@ -81,7 +81,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
 
     public override String ToString()
     {
-        var (v, scale_ind) = Split();
+        var (v, scale_ind) = this.Split();
 
         var sign = "";
         if (v<0)
@@ -93,7 +93,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
         return $"{sign}{v:0.##} {byte_scales[scale_ind]}";
     }
 
-    public override Int32 GetHashCode() => in_bytes.GetHashCode();
+    public override Int32 GetHashCode() => this.in_bytes.GetHashCode();
 
     static String ISettingsSaveable<ByteCount>.SerializeSetting(ByteCount setting) => setting.ToString();
     static ByteCount ISettingsSaveable<ByteCount>.DeserializeSetting(String setting) => Parse(setting);
@@ -149,10 +149,10 @@ public static class FFmpeg
 
         public void Kill()
         {
-            if (!Dispose(expect_kill: true))
+            if (!this.Dispose(expect_kill: true))
                 return;
             if (p.HasExited) return;
-            BeenKilled = true;
+            this.BeenKilled = true;
             p.Kill();
             var (otp, err) = t.Result;
             Prompt.Notify(
@@ -164,7 +164,7 @@ public static class FFmpeg
         private Int32 disposed = 0;
         public Boolean Dispose(Boolean? expect_kill)
         {
-            if (System.Threading.Interlocked.Exchange(ref disposed, 1) == 1)
+            if (System.Threading.Interlocked.Exchange(ref this.disposed, 1) == 1)
                 return false;
 
             var kill = !p.HasExited;
@@ -272,7 +272,7 @@ public sealed class ESQuary : IEnumerable<String>
     {
         if (!Directory.Exists(path))
             throw new InvalidOperationException();
-        args = $"\"{path}\" {arg}";
+        this.args = $"\"{path}\" {arg}";
     }
 
     private sealed class ESProcess : IEnumerator<String>
@@ -290,39 +290,39 @@ public sealed class ESQuary : IEnumerable<String>
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
             };
-            p = System.Diagnostics.Process.Start(psi) ?? throw new InvalidOperationException();
-            t_err = p.StandardError.ReadToEndAsync();
+            this.p = System.Diagnostics.Process.Start(psi) ?? throw new InvalidOperationException();
+            this.t_err = this.p.StandardError.ReadToEndAsync();
         }
 
         private String? l;
-        public String Current => l ?? throw new InvalidOperationException();
-        Object IEnumerator.Current => Current;
+        public String Current => this.l ?? throw new InvalidOperationException();
+        Object IEnumerator.Current => this.Current;
 
         public sealed class ESException(String message) : Exception(message) { }
 
         public Boolean MoveNext()
         {
-            l = p.StandardOutput.ReadLine();
-            if (l is null && p.ExitCode!=0)
-                throw new ESException($"ES[{p.ExitCode}]: {t_err.Result.Trim()}");
-            return l != null;
+            this.l = this.p.StandardOutput.ReadLine();
+            if (this.l is null && this.p.ExitCode!=0)
+                throw new ESException($"ES[{this.p.ExitCode}]: {this.t_err.Result.Trim()}");
+            return this.l != null;
         }
 
         public void Reset() => throw new NotImplementedException();
 
         public void Dispose()
         {
-            p.Kill();
-            p.Dispose();
+            this.p.Kill();
+            this.p.Dispose();
             GC.SuppressFinalize(this);
         }
 
-        ~ESProcess() => Dispose();
+        ~ESProcess() => this.Dispose();
 
     }
 
-    public IEnumerator<String> GetEnumerator() => new ESProcess(args);
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    public IEnumerator<String> GetEnumerator() => new ESProcess(this.args);
+    IEnumerator IEnumerable.GetEnumerator() => this.GetEnumerator();
 
 }
 

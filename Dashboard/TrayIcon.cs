@@ -17,22 +17,22 @@ public sealed class TrayIcon : TaskbarIcon
 
     public TrayIcon(Window w)
     {
-        Visibility = Visibility.Hidden;
+        this.Visibility = Visibility.Hidden;
         this.w = w;
 
-        ToolTipText = w.Title;
+        this.ToolTipText = w.Title;
 
         var icon = new BitmapImage(new("pack://application:,,,/Assets/Icon.ico"));
-        IconSource = icon;
+        this.IconSource = icon;
 
-        ContextMenu = new();
+        this.ContextMenu = new();
         {
             var mi = new MenuItem()
             {
                 Header = "Shutdown",
             };
             mi.Click += (o, e) => Err.Handle(Common.Shutdown);
-            ContextMenu.Items.Add(mi);
+            this.ContextMenu.Items.Add(mi);
         }
 
         w.KeyDown += (o, e) => Err.Handle(() =>
@@ -46,32 +46,32 @@ public sealed class TrayIcon : TaskbarIcon
                 Common.Shutdown();
                 return;
             }
-            ShowIco();
+            this.ShowIco();
             e.Cancel = true;
         });
         // On Win10, the icon remains in the tray after the process shuts down
         // On Win11 this is no longer an issue, but might as well dispose properly
         //TODO https://github.com/hardcodet/wpf-notifyicon/issues/122
         // - Remove Dispatcher call
-        Common.OnShutdown += _ => Dispatcher.BeginInvoke(() => Err.Handle(Dispose));
+        Common.OnShutdown += _ => this.Dispatcher.BeginInvoke(() => Err.Handle(this.Dispose));
 
-        NoLeftClickDelay = true;
-        LeftClickCommand = new DummyCommand(ShowWin);
+        this.NoLeftClickDelay = true;
+        this.LeftClickCommand = new DummyCommand(this.ShowWin);
     }
 
     public void ShowWin()
     {
-        w.Show();
-        Visibility = Visibility.Hidden;
-        if (w.WindowState == WindowState.Minimized)
-            w.WindowState = WindowState.Maximized;
-        w.Focus();
+        this.w.Show();
+        this.Visibility = Visibility.Hidden;
+        if (this.w.WindowState == WindowState.Minimized)
+            this.w.WindowState = WindowState.Maximized;
+        this.w.Focus();
     }
 
     public void ShowIco()
     {
-        w.Hide();
-        Visibility = Visibility.Visible;
+        this.w.Hide();
+        this.Visibility = Visibility.Visible;
     }
 
     private sealed class DummyCommand(Action body) : ICommand

@@ -15,13 +15,13 @@ public readonly struct ChosenStreamPositionsInfo : IEquatable<ChosenStreamPositi
     private ChosenStreamPositionsInfo(Double[] pos) => this.pos=pos;
     public static readonly ChosenStreamPositionsInfo Empty = new([]);
 
-    public Int32 Count => pos.Length;
-    public Double this[Int32 ind] => Count==0 ? default_pos : pos[ind];
+    public Int32 Count => this.pos.Length;
+    public Double this[Int32 ind] => this.Count==0 ? default_pos : this.pos[ind];
 
     public ChosenStreamPositionsInfo WithPos(Int32 c, Int32 ind, Double val)
     {
-        var res = pos.ToArray();
-        if (Count == 0)
+        var res = this.pos.ToArray();
+        if (this.Count == 0)
         {
             res = new Double[c];
             Array.Fill(res, default_pos);
@@ -32,7 +32,7 @@ public readonly struct ChosenStreamPositionsInfo : IEquatable<ChosenStreamPositi
 
     public static ChosenStreamPositionsInfo Parse(String s) =>
         new(s.Split(';').ToArray(Double.Parse));
-    public override String ToString() => pos.JoinToString(';');
+    public override String ToString() => this.pos.JoinToString(';');
 
     public static Boolean operator ==(ChosenStreamPositionsInfo a, ChosenStreamPositionsInfo b)
     {
@@ -54,11 +54,11 @@ public readonly struct ChosenStreamPositionsInfo : IEquatable<ChosenStreamPositi
     }
     public static Boolean operator !=(ChosenStreamPositionsInfo left, ChosenStreamPositionsInfo right) => !(left==right);
     public Boolean Equals(ChosenStreamPositionsInfo other) => this == other;
-    public override Boolean Equals(Object? obj) => obj is ChosenStreamPositionsInfo other && Equals(other);
+    public override Boolean Equals(Object? obj) => obj is ChosenStreamPositionsInfo other && this.Equals(other);
 
     static String ISettingsSaveable<ChosenStreamPositionsInfo>.SerializeSetting(ChosenStreamPositionsInfo setting) => setting.ToString();
     static ChosenStreamPositionsInfo ISettingsSaveable<ChosenStreamPositionsInfo>.DeserializeSetting(String setting) => Parse(setting);
 
-    public override Int32 GetHashCode() => HashCode.Combine(pos);
+    public override Int32 GetHashCode() => HashCode.Combine(this.pos);
 
 }

@@ -32,7 +32,7 @@ public class CommandsPipe
         { ECommand.NewerKillsOlder, _=>Common.Shutdown() },
     };
     public void AddThumbGen(ThumbGenerator thumb_gen) =>
-        command_handlers.Add(ECommand.GimmiThumb, str =>
+        this.command_handlers.Add(ECommand.GimmiThumb, str =>
         {
             var br = new BinaryReader(str);
             var bw = new BinaryWriter(str);
@@ -50,7 +50,7 @@ public class CommandsPipe
             bw.Write(cfi_use.CFI.CurrentThumbPath);
         });
     public void AddRefreshAndCompareHandler(Action<Boolean, String[]> handler) =>
-        command_handlers.Add(ECommand.RefreshAndCompare, str =>
+        this.command_handlers.Add(ECommand.RefreshAndCompare, str =>
         {
             var br = new BinaryReader(str);
 
@@ -65,13 +65,13 @@ public class CommandsPipe
 
     public CommandsPipe()
     {
-        KillOlder();
-        StartAccepting();
+        this.KillOlder();
+        this.StartAccepting();
     }
 
     private void KillOlder()
     {
-        var old_procs = System.Diagnostics.Process.GetProcessesByName(name).ToList();
+        var old_procs = System.Diagnostics.Process.GetProcessesByName(this.name).ToList();
         var curr_p = System.Diagnostics.Process.GetCurrentProcess();
         old_procs.RemoveAll(p => p.StartTime >= curr_p.StartTime);
         if (old_procs.Count != 0)
@@ -84,7 +84,7 @@ public class CommandsPipe
             {
                 while (need_old_proc_kill_command)
                 {
-                    using var client = new NamedPipeClientStream(name);
+                    using var client = new NamedPipeClientStream(this.name);
                     try
                     {
                         client.Connect(TimeSpan.FromSeconds(1));
@@ -145,7 +145,7 @@ public class CommandsPipe
                     });
 
                     server = NamedPipeServerStreamAcl.Create(
-                        pipeName: name,
+                        pipeName: this.name,
                         direction: PipeDirection.InOut,
                         maxNumberOfServerInstances: NamedPipeServerStream.MaxAllowedServerInstances,
                         transmissionMode: PipeTransmissionMode.Byte,
@@ -169,9 +169,9 @@ public class CommandsPipe
                             Action<Stream> handler;
                             while (true)
                             {
-                                if (command_handlers.TryGetValue(command, out handler!))
+                                if (this.command_handlers.TryGetValue(command, out handler!))
                                     break;
-                                if (can_throw_undefined_command)
+                                if (this.can_throw_undefined_command)
                                     throw new InvalidOperationException($"Command [{command}] not defined");
                                 Thread.Sleep(10);
                             }
@@ -228,6 +228,6 @@ public class CommandsPipe
         }.Start();
 
     private Boolean can_throw_undefined_command = false;
-    public void StartThrowingUndefinedCommand() => can_throw_undefined_command = true;
+    public void StartThrowingUndefinedCommand() => this.can_throw_undefined_command = true;
 
 }
