@@ -31,7 +31,7 @@ public readonly struct ChosenStreamPositionsInfo : IEquatable<ChosenStreamPositi
     }
 
     public static ChosenStreamPositionsInfo Parse(String s) =>
-        new(s.Split(';').ConvertAll(Double.Parse));
+        new(s.Split(';').ToArray(Double.Parse));
     public override String ToString() => pos.JoinToString(';');
 
     public static Boolean operator ==(ChosenStreamPositionsInfo a, ChosenStreamPositionsInfo b)

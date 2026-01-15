@@ -47,7 +47,7 @@ public readonly struct TempsListInfo : IEquatable<TempsListInfo>, ISettingsSavea
     public override Int32 GetHashCode() => HashCode.Combine(temps);
 
     public static TempsListInfo Parse(String s) =>
-        new(s.Split(';').ConvertAll(p =>
+        new(s.Split(';').ToArray(p =>
         {
             var parts = p.Split('=');
             if (parts.Length != 2)

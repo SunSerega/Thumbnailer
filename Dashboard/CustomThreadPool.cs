@@ -57,15 +57,15 @@ public sealed class CustomThreadPool
         public ThreadPoolObserverImpl(CustomThreadPool root, Action update)
         {
             this.update = update;
-            threads = root.items.ConvertAll(item => item.Thread);
+            threads = root.items.ToArray(item => item.Thread);
 
             new_pending_jobs = new(root.pending_jobs);
             if (!new_pending_jobs.IsEmpty)
                 update();
 
-            newly_started_jobs = root.items.ConvertAll(item => item.CurrentJob);
+            newly_started_jobs = root.items.ToArray(item => item.CurrentJob);
 
-            changed_subjobs = newly_started_jobs.ConvertAll(job =>
+            changed_subjobs = newly_started_jobs.ToArray(job =>
             {
                 if (job?.CurrentSubJob is null) return default(ValueTuple<String?>?);
                 this.update();

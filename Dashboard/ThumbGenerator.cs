@@ -849,6 +849,7 @@ public class ThumbGenerator
                     ThumbSource[]? curr_gen_thumb_sources = null;
 
                     change_subjob("getting metadata");
+                    //TODO Had an issue where after hibernation the process was no longer associated with Process object, and it just sat there waiting for nothing
                     var ffmpeg = FFmpeg.Invoke($"-i \"{inp_fname}\" -hide_banner -show_format -show_streams -count_packets -print_format xml", () => true, exe: "probe");
                     var metadata_s = ffmpeg.Output!;
                     change_subjob(null);

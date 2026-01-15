@@ -13,7 +13,7 @@ namespace Dashboard;
 
 public sealed class TrayIcon : TaskbarIcon
 {
-    readonly Window w;
+    private readonly Window w;
 
     public TrayIcon(Window w)
     {
