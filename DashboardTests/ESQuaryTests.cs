@@ -1,8 +1,7 @@
 ﻿using System;
+using System.Linq;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-using System.Linq;
 
 namespace Dashboard.Tests;
 
@@ -15,7 +14,8 @@ public class ESQuaryTests
     public void ESQuaryTest()
     {
         var dir = Environment.CurrentDirectory+@"\";
-        var fls = new ESQuary(dir, "ext:dll").Select(fname => {
+        var fls = new ESQuary(dir, "ext:dll").Select(fname =>
+        {
             if (!fname.StartsWith(dir))
                 throw new FormatException(fname);
             return fname[dir.Length..];

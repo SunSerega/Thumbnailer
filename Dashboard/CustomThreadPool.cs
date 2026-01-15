@@ -1,10 +1,8 @@
 ﻿using System;
-
-using System.Threading;
-
-using System.Linq;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
@@ -267,7 +265,7 @@ public sealed class CustomThreadPool
 
     private readonly BlockingCollection<ThreadPoolJobDescription> pending_jobs = new(new ConcurrentStack<ThreadPoolJobDescription>());
     public Int32 PendingJobCount => this.pending_jobs.Count;
-    public Int32 PendingUniqueJobCount => this.pending_jobs.Where(job=>job.IsPending).Distinct().Count();
+    public Int32 PendingUniqueJobCount => this.pending_jobs.Where(job => job.IsPending).Distinct().Count();
     public event Action? PendingJobCountChanged;
     private void InvokePendingJobCountChanged() =>
         PendingJobCountChanged?.Invoke();
@@ -322,7 +320,8 @@ public sealed class CustomThreadPool
         {
             this.root = root;
             this.ind = ind;
-            this.thr = new(this.JobConsumingLoop) {
+            this.thr = new(this.JobConsumingLoop)
+            {
                 IsBackground = true,
                 Name = $"ThreadPoolItem[{ind}]",
             };
@@ -392,7 +391,8 @@ public sealed class CustomThreadPool
                         continue;
                     try
                     {
-                        job.Work(sj => {
+                        job.Work(sj =>
+                        {
                             job.CurrentSubJob = sj;
                             this.root.ObservableAct(o => o.MarkSubJobChanged(job));
                         });

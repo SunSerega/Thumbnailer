@@ -1,11 +1,9 @@
 ﻿using System;
-
-using System.Linq;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 
 using SunSharpUtils.Ext.Linq;
-
 using SunSharpUtils.Threading;
 
 using static Dashboard.AllowedExtList;
@@ -104,7 +102,7 @@ public static class AllowedExtInstaller
             COMManip.ResetThumbFor(fname, TimeSpan.Zero);
         }
 
-        thumb_gen.MassGenerate(QueryExts(regen_exts).Select(fname=>(fname, force_regen: true)));
+        thumb_gen.MassGenerate(QueryExts(regen_exts).Select(fname => (fname, force_regen: true)));
     }, $"{nameof(AllowedExtInstaller)}: Install/uninstall of extension handlers in registry", is_background: false);
 
     public static void Install(String ext, ExtRegenType gen_type, Boolean trigger = true)

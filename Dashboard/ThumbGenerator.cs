@@ -1,27 +1,23 @@
 ﻿using System;
-
-using System.Linq;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
-
+using System.Collections.Generic;
 using System.IO;
-
-using Thread = System.Threading.Thread;
-using Interlocked = System.Threading.Interlocked;
-
-using System.Xml.Linq;
-
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Xml.Linq;
+
+using Dashboard.Settings;
 
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
 using SunSharpUtils.Settings;
 using SunSharpUtils.Threading;
 
-using Dashboard.Settings;
+using Interlocked = System.Threading.Interlocked;
+using Thread = System.Threading.Thread;
 
 namespace Dashboard;
 
@@ -189,7 +185,8 @@ public class ThumbGenerator
         String name,
         TimeSpan len,
         Func<Double, Action<String?>, Action<Double>?, String> extract
-    ) {
+    )
+    {
         public String Name => name;
 
         public TimeSpan Length => len;
@@ -225,7 +222,8 @@ public class ThumbGenerator
         public String? InpPath { get; }
         public String CurrentThumbPath { get; }
 
-        public BitmapImage CurrentThumbBmp {
+        public BitmapImage CurrentThumbBmp
+        {
             get
             {
                 using var this_locker = new ObjectLocker(this);
@@ -281,7 +279,7 @@ public class ThumbGenerator
         public String? InpPath => fname;
         public String CurrentThumbPath => fname;
 
-        public IReadOnlyList<ThumbSource> ThumbSources => [new ThumbSource(fname, default, (_,_,_)=>fname)];
+        public IReadOnlyList<ThumbSource> ThumbSources => [new ThumbSource(fname, default, (_, _, _) => fname)];
         public Int32 ChosenThumbOptionInd => 0;
 
         public void ApplySourceAt(Boolean force_regen, Action<String?> change_subjob, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress) =>
@@ -355,7 +353,7 @@ public class ThumbGenerator
 
         private void SetTempSource(ThumbSource source)
         {
-            this.settings.CurrentThumb = source.Extract(false,0.3, null!, null);
+            this.settings.CurrentThumb = source.Extract(false, 0.3, null!, null);
             COMManip.ResetThumbFor(this.InpPath, TimeSpan.Zero);
         }
         private void SetSources(Action<String?> change_subjob, ThumbSource[] thumb_sources)
@@ -443,7 +441,8 @@ public class ThumbGenerator
                     continue;
                 }
                 use_list.Add(use);
-            };
+            }
+            ;
             if (undisposed != 0)
                 TTS.Speak($"ThumbDashboard: {undisposed} uses of cache were not properly disposed");
 
@@ -667,10 +666,10 @@ public class ThumbGenerator
                 cfi.temps.AddExisting(temp_name, t);
             }
 
-            public Boolean CanClear => this.d.Values.Any(t=>t.IsDeletable);
+            public Boolean CanClear => this.d.Values.Any(t => t.IsDeletable);
             public void Clear()
             {
-                foreach (var (temp_name,_) in this.d.Where(kvp=>kvp.Value.IsDeletable).ToArray())
+                foreach (var (temp_name, _) in this.d.Where(kvp => kvp.Value.IsDeletable).ToArray())
                 {
                     if (this.TryRemove(temp_name) is null)
                         throw new InvalidOperationException();
@@ -731,11 +730,12 @@ public class ThumbGenerator
 
         private static class CommonThumbSources
         {
-            private static ThumbSource Make(String name) {
+            private static ThumbSource Make(String name)
+            {
                 var full_path = Path.GetFullPath($"Dashboard-Default.{name}.bmp");
                 if (!File.Exists(full_path))
                     throw new InvalidOperationException(name);
-                return new(name, TimeSpan.Zero, (_,_,_)=>full_path);
+                return new(name, TimeSpan.Zero, (_, _, _) => full_path);
             }
 
             public static ThumbSource Ungenerated { get; } = Make("Ungenerated");
@@ -1445,7 +1445,8 @@ public class ThumbGenerator
         return true;
     }
 
-    public Int32 ClearInvalid() {
+    public Int32 ClearInvalid()
+    {
         var c = this.purge_lock.OneLocked(() =>
         {
             var to_remove = new List<KeyValuePair<String, CachedFileInfo>>(this.files.Count);

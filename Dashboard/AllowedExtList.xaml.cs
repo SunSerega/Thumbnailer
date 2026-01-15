@@ -1,16 +1,14 @@
 ﻿using System;
-
-using System.Linq;
 using System.Collections.Generic;
-
-using System.Windows.Media;
+using System.Linq;
 using System.Windows.Controls;
+using System.Windows.Media;
+
+using Dashboard.Settings;
 
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
 using SunSharpUtils.WPF;
-
-using Dashboard.Settings;
 
 namespace Dashboard;
 
@@ -58,7 +56,7 @@ public partial class AllowedExtList : UserControl
         this.c_new_ext.Content = tb_new_ext;
         tb_new_ext.Commited += () => tb_new_ext.ResetContent("");
 
-        this.b_add_ext.Click += (o,e)=> Err.Handle(() => tb_new_ext.TryCommit());
+        this.b_add_ext.Click += (o, e) => Err.Handle(() => tb_new_ext.TryCommit());
 
     }
 

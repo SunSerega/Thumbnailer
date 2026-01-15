@@ -1,20 +1,17 @@
 ﻿using System;
-
-using System.Linq;
 using System.Collections.Generic;
-
-using System.IO;
 using System.Globalization;
-
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 
+using Dashboard.Settings;
+
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
-using SunSharpUtils.WPF;
 using SunSharpUtils.Threading;
-
-using Dashboard.Settings;
+using SunSharpUtils.WPF;
 
 namespace Dashboard;
 
@@ -307,7 +304,7 @@ public partial class MainWindow : Window
             var compare_id = current_compare_id;
 
             this.thumb_compare_org.Set(COMManip.GetExistingThumbFor(fname));
-            using var cfi_use = thumb_gen.Generate(fname, nameof(begin_thumb_compare), ()=>false, cfi =>
+            using var cfi_use = thumb_gen.Generate(fname, nameof(begin_thumb_compare), () => false, cfi =>
             {
                 Boolean is_outdated() => compare_id != current_compare_id;
                 if (is_outdated()) return;
@@ -408,7 +405,7 @@ public partial class MainWindow : Window
             }
 
             lock (awaiting_mass_gen_lst)
-                awaiting_mass_gen_lst.AddRange(lst.Select(fname=>(fname, force_regen)));
+                awaiting_mass_gen_lst.AddRange(lst.Select(fname => (fname, force_regen)));
             delayed_mass_gen.TriggerNow();
         }
 
@@ -423,14 +420,15 @@ public partial class MainWindow : Window
                 T? res = default;
                 Boolean res_set = false;
 
-                for (Int32 i =0; i<funcs.Length; ++i)
+                for (Int32 i = 0; i<funcs.Length; ++i)
                 {
                     var f = funcs[i];
-                    new System.Threading.Thread(()=>
+                    new System.Threading.Thread(() =>
                     {
                         try
                         {
-                            res = f(() => {
+                            res = f(() =>
+                            {
                                 if (wh.IsSet)
                                     throw new System.Threading.Tasks.TaskCanceledException();
                             });
@@ -464,7 +462,7 @@ public partial class MainWindow : Window
             return inp.AsParallel().SelectMany(path =>
             {
                 if (File.Exists(path))
-                    return Enumerable.Repeat(path, exts.MatchesFile(path)?1:0);
+                    return Enumerable.Repeat(path, exts.MatchesFile(path) ? 1 : 0);
                 if (Directory.Exists(path))
                     return execute_any($"get files in [{path}]",
                         try_cancel =>

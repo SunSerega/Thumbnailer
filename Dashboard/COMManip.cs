@@ -1,11 +1,10 @@
 ﻿using System;
-
 using System.Runtime.InteropServices;
-using Win32Exception = System.ComponentModel.Win32Exception;
-
 using System.Windows.Media.Imaging;
 
 using SunSharpUtils.Threading;
+
+using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace Dashboard;
 
@@ -58,7 +57,7 @@ public partial class COMManip
             throw new InvalidOperationException();
         return ConvertHBitmap(bmp);
     }
-    
+
     private static Boolean DeleteThumbFor(String path)
     {
         var item = GetShellItem(path);
@@ -102,7 +101,7 @@ public partial class COMManip
     }
 
     private static readonly DelayedMultiUpdater<String> delayed_thumb_reseter = new(
-        path=>DeleteThumbFor(path), "Thumb reset", is_background: false
+        path => DeleteThumbFor(path), "Thumb reset", is_background: false
     );
     public static void ResetThumbFor(String? path, TimeSpan delay)
     {
@@ -148,9 +147,9 @@ public partial class COMManip
     public static void NotifyRegExtChange() =>
         SHChangeNotify(HChangeNotifyEventID.SHCNE_ASSOCCHANGED, HChangeNotifyFlags.SHCNF_IDLIST, default, default);
 
-    private const Int32 STG_E_FILENOTFOUND            = unchecked((Int32)0x80030002);
-    private const Int32 WTS_E_FAILEDEXTRACTION        = unchecked((Int32)0x8004B200);
-    private const Int32 CoreHostIncompatibleConfig    = unchecked((Int32)0x800080a5);
+    private const Int32 STG_E_FILENOTFOUND = unchecked((Int32)0x80030002);
+    private const Int32 WTS_E_FAILEDEXTRACTION = unchecked((Int32)0x8004B200);
+    private const Int32 CoreHostIncompatibleConfig = unchecked((Int32)0x800080a5);
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     private static extern void SHCreateItemFromParsingName(

@@ -1,13 +1,9 @@
 ﻿using System;
-
-using System.IO;
-
-using System.Threading.Tasks;
-
-using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
-
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -21,7 +17,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
 {
     private readonly Int64 in_bytes = in_bytes;
 
-    private static readonly String[] byte_scales = [ "B", "KB", "MB", "GB" ];
+    private static readonly String[] byte_scales = ["B", "KB", "MB", "GB"];
     private const Int32 scale_factor = 1024;
     private const Int32 scale_up_threshold = 5000;
 
@@ -63,7 +59,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
     public (Double v, Int32 scale_ind) Split()
     {
         var v = (Double)this.in_bytes;
-        
+
         if (byte_scales.Length==0)
             throw new NotImplementedException();
         var scale_ind = 0;
@@ -335,7 +331,7 @@ public static class Log
     public static Int32 Count { get; private set; } =
         !File.Exists(log_fname) ? 0 : File.ReadLines(log_fname, enc).Count();
 
-    private static readonly String[] line_separators = [ "\r\n", "\n", "\r" ];
+    private static readonly String[] line_separators = ["\r\n", "\n", "\r"];
 
     public static event Action? CountUpdated;
 

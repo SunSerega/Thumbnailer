@@ -1,19 +1,16 @@
 ﻿using System;
-
-using System.IO;
-
-using System.Linq;
 using System.Collections.Generic;
-
+using System.IO;
+using System.Linq;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Controls;
+using System.Windows.Input;
+
+using Dashboard.Settings;
 
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
 using SunSharpUtils.WPF;
-
-using Dashboard.Settings;
 
 namespace Dashboard;
 

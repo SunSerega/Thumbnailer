@@ -1,7 +1,6 @@
 ﻿
 
 
-using Dashboard;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -11,6 +10,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Xml.Linq;
+
+using Dashboard;
 
 partial class Test
 {
@@ -62,7 +63,7 @@ partial class Test
                 var l_found_c = found_c;
 
                 Console.SetCursorPosition(0, 0);
-                
+
                 static void Print(String s)
                 {
                     foreach (var l in s.Replace("\r", "").Split('\n'))
@@ -154,7 +155,7 @@ partial class Test
         //var tw = Console.Out;
         TextWriter tw = new StreamWriter(File.Create("otp.txt"), new System.Text.UTF8Encoding(true));
 
-        foreach (var (key, bag) in raw_data.OrderBy(kvp=>kvp.Key))
+        foreach (var (key, bag) in raw_data.OrderBy(kvp => kvp.Key))
         {
             tw.WriteLine(new String('=', 30));
             var lu = bag.ToLookup(d => d.Info, d => d.Source);

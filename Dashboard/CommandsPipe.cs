@@ -1,18 +1,15 @@
 ﻿using System;
-
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Security.AccessControl;
-
 using System.Threading;
 using System.Threading.Tasks;
 
-using System.Linq;
-using System.Collections.Generic;
-
 using SunSharpUtils;
-using SunSharpUtils.WPF;
 using SunSharpUtils.Threading;
+using SunSharpUtils.WPF;
 
 namespace Dashboard;
 
