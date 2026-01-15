@@ -52,7 +52,7 @@ public partial class FileChooser : Window
             var openFileDialog = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "Open File",
-                Filter = $"Supported files|{GlobalSettings.Instance.AllowedExts.Select(ext => "*."+ext).JoinToString(';')}|All files|*.*",
+                Filter = $"Supported files|{GlobalSettings.Instance.AllowedExtensions.Select(ext => "*."+ext).JoinToString(';')}|All files|*.*",
                 Multiselect = true,
             };
 

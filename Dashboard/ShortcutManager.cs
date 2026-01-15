@@ -53,7 +53,7 @@ public class ShortcutManager
 
         //var lnk_upd = new List<string>();
         var shell = new Shell();
-        foreach (var lnk in new ESQuary("ext:lnk"))
+        foreach (var lnk in new ESQuery("ext:lnk"))
         {
             if (lnk.Contains('$')) continue;
             String? lnk_target = null;

@@ -11,7 +11,7 @@ public sealed class GlobalSettings() : SettingsContainer<GlobalSettings, GlobalS
     public struct Data
     {
         public Int32 MaxJobCount;
-        public FileExtList AllowedExts;
+        public FileExtList AllowedExtensions;
         public String? LastComparedFile;
         public ByteCount MaxCacheSize;
     }
@@ -23,11 +23,11 @@ public sealed class GlobalSettings() : SettingsContainer<GlobalSettings, GlobalS
         set => TMaxJobCount.Set(this, value);
     }
 
-    private static readonly FieldToken<FileExtList> TAllowedExts = MakeFieldToken(d => d.AllowedExts, []);
-    public FileExtList AllowedExts
+    private static readonly FieldToken<FileExtList> TAllowedExtensions = MakeFieldToken(d => d.AllowedExtensions, []);
+    public FileExtList AllowedExtensions
     {
-        get => TAllowedExts.Get(this);
-        set => TAllowedExts.Set(this, value);
+        get => TAllowedExtensions.Get(this);
+        set => TAllowedExtensions.Set(this, value);
     }
 
     private static readonly FieldToken<String?> TLastComparedFile = MakeFieldToken(d => d.LastComparedFile, null);
@@ -49,12 +49,7 @@ public sealed class GlobalSettings() : SettingsContainer<GlobalSettings, GlobalS
 
 public sealed class FileSettings(String cache_path) : SettingsContainer<FileSettings, FileSettings.Data>(System.IO.Path.Combine(cache_path, "Settings"), save_all: false)
 {
-    static FileSettings()
-    {
-        RegisterUpgradeAct("TempsListStr", (ref FieldUpgradeContext ctx) => ctx.Set(TTempsList,
-            ctx.Value is null ? TempsListInfo.Empty : TempsListInfo.Parse(ctx.Value)
-        ));
-    }
+    static FileSettings() { }
 
     public struct Data
     {

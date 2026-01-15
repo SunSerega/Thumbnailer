@@ -15,7 +15,7 @@ public sealed class CustomThreadPool
 
     #region Observing
 
-    public delegate void JobWork(Action<String?> change_subjob);
+    public delegate void JobWork(Action<String?> change_sub_job);
     public abstract class ThreadPoolJobHeader { }
     private sealed class ThreadPoolJobDescription : ThreadPoolJobHeader
     {
@@ -40,7 +40,7 @@ public sealed class CustomThreadPool
             Action<ThreadPoolJobHeader, String, JobWork> on_add_pending,
             Action<ThreadPoolJobHeader, Int32> on_rem_pending,
             Action<Int32, String, Thread> on_worker_accepted,
-            Action<Int32, String?> on_subjob_changed,
+            Action<Int32, String?> on_sub_job_changed,
             Action<Int32> on_finished
         );
 
@@ -63,7 +63,7 @@ public sealed class CustomThreadPool
 
             this.newly_started_jobs = root.items.ToArray(item => item.CurrentJob);
 
-            this.changed_subjobs = this.newly_started_jobs.ToArray(job =>
+            this.changed_sub_jobs = this.newly_started_jobs.ToArray(job =>
             {
                 if (job?.CurrentSubJob is null) return default(ValueTuple<String?>?);
                 this.update();
@@ -116,12 +116,12 @@ public sealed class CustomThreadPool
             this.old_pending_job_counts.AddOrUpdate(job, 1, (_, c) => c+1);
         });
 
-        private readonly ValueTuple<String?>?[] changed_subjobs;
+        private readonly ValueTuple<String?>?[] changed_sub_jobs;
         public void MarkSubJobChanged(ThreadPoolJobDescription job) => this.Update(() =>
         {
             var worker_ind = job.WorkerIndex;
             this.ValidateAccess(worker_ind);
-            this.changed_subjobs[worker_ind] = new(job.CurrentSubJob);
+            this.changed_sub_jobs[worker_ind] = new(job.CurrentSubJob);
         });
 
         private readonly Boolean[] newly_finished_jobs;
@@ -148,7 +148,7 @@ public sealed class CustomThreadPool
             Action<ThreadPoolJobHeader, String, JobWork> on_add_pending,
             Action<ThreadPoolJobHeader, Int32> on_rem_pending,
             Action<Int32, String, Thread> on_worker_accepted,
-            Action<Int32, String?> on_subjob_changed,
+            Action<Int32, String?> on_sub_job_changed,
             Action<Int32> on_finished
         ) => this.change_lock.OneLocked(() =>
         {
@@ -176,12 +176,12 @@ public sealed class CustomThreadPool
                 this.newly_started_jobs[i] = null;
             }
 
-            for (var i = 0; i < this.changed_subjobs.Length; ++i)
+            for (var i = 0; i < this.changed_sub_jobs.Length; ++i)
             {
-                var sj = this.changed_subjobs[i];
+                var sj = this.changed_sub_jobs[i];
                 if (sj is null) continue;
-                on_subjob_changed(i, sj.Value.Item1);
-                this.changed_subjobs[i] = null;
+                on_sub_job_changed(i, sj.Value.Item1);
+                this.changed_sub_jobs[i] = null;
             }
 
             for (var i = 0; i < this.newly_finished_jobs.Length; ++i)

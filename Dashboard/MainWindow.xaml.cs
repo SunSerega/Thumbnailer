@@ -70,24 +70,24 @@ public partial class MainWindow : Window
 
         var main_thr_pool = new CustomThreadPool(Environment.ProcessorCount+1);
         /**
-        main_thr_pool.AddJob("inf inc", change_subjob =>
+        main_thr_pool.AddJob("inf inc", change_sub_job =>
         {
             Thread.CurrentThread.IsBackground = true;
             var i = 0;
             while (true)
-                change_subjob($"{++i}");
+                change_sub_job($"{++i}");
         });
         /**/
         /**
         for (int i = 0; i < 11; i++)
         {
             var id = i;
-            void job(Action<string?> change_subjob)
+            void job(Action<string?> change_sub_job)
             {
                 System.Threading.Thread.CurrentThread.IsBackground = true;
-                change_subjob("waiting...");
+                change_sub_job("waiting...");
                 System.Threading.Thread.Sleep(1000);
-                change_subjob(null);
+                change_sub_job(null);
                 main_thr_pool.AddJob($"phoenix job [{id}]", job);
             }
             main_thr_pool.AddJob($"phoenix job [{id}]", job);
@@ -96,7 +96,7 @@ public partial class MainWindow : Window
 
         var pipe = new CommandsPipe();
 
-        // After initing pipe, to make sure older process is already dead
+        // After initializing pipe, to make sure older process is already dead
         {
             const String file_lock_name = @".lock";
             var file_lock = File.Create(file_lock_name);
@@ -156,18 +156,18 @@ public partial class MainWindow : Window
 
     private void LoadThumbGenerator(CustomThreadPool main_thr_pool, Action<ThumbGenerator> on_load)
     {
-        main_thr_pool.AddJob("Init ThumbGenerator", change_subjob =>
+        main_thr_pool.AddJob("Init ThumbGenerator", change_sub_job =>
         {
-            var thumb_gen = new ThumbGenerator(main_thr_pool, "cache", change_subjob);
+            var thumb_gen = new ThumbGenerator(main_thr_pool, "cache", change_sub_job);
             if (Common.IsShuttingDown) return;
 
-            change_subjob($"Apply ThumbGenerator");
+            change_sub_job($"Apply ThumbGenerator");
             this.Dispatcher.Invoke(() =>
             {
                 Common.OnShutdown += _ => Err.Handle(thumb_gen.Shutdown);
                 on_load(thumb_gen);
             });
-            change_subjob(null);
+            change_sub_job(null);
 
             Console.Beep();
         });
@@ -232,7 +232,7 @@ public partial class MainWindow : Window
             {
                 if (thumb_gen.ClearInvalid()!=0) return;
                 if (thumb_gen.ClearExtraFiles()!=0) return;
-                // recalc needed size change here, in case it changed
+                // Recalculate needed size change here, in case it changed
                 cache_fill = get_cache_fill();
                 ThreadingCommon.RunWithBackgroundReset(() =>
                     thumb_gen.ClearOldest(size_to_clear: cache_fill-GlobalSettings.Instance.MaxCacheSize),
@@ -281,7 +281,7 @@ public partial class MainWindow : Window
         );
 
         Int32 current_compare_id = 0;
-        String? curr_compare_fname = null;
+        String? curr_compare_file_path = null;
         ThumbGenerator.ICachedFileInfo.CacheUse? last_cache_use = null;
         void clear_thumb_compare_file()
         {
@@ -294,17 +294,17 @@ public partial class MainWindow : Window
             this.sp_gen_controls.Visibility = Visibility.Hidden;
 
             ++current_compare_id;
-            curr_compare_fname = null;
+            curr_compare_file_path = null;
             System.Threading.Interlocked.Exchange(ref last_cache_use, null)?.Dispose();
         }
-        void begin_thumb_compare(String fname) => Err.Handle(() =>
+        void begin_thumb_compare(String file_path) => Err.Handle(() =>
         {
             clear_thumb_compare_file();
-            // Increament in the clear_thumb_compare_file
+            // Increment in the clear_thumb_compare_file
             var compare_id = current_compare_id;
 
-            this.thumb_compare_org.Set(COMManip.GetExistingThumbFor(fname));
-            using var cfi_use = thumb_gen.Generate(fname, nameof(begin_thumb_compare), () => false, cfi =>
+            this.thumb_compare_org.Set(COMManip.GetExistingThumbFor(file_path));
+            using var cfi_use = thumb_gen.Generate(file_path, nameof(begin_thumb_compare), () => false, cfi =>
             {
                 Boolean is_outdated() => compare_id != current_compare_id;
                 if (is_outdated()) return;
@@ -379,8 +379,8 @@ public partial class MainWindow : Window
             this.grid_thumb_compare.HorizontalAlignment = HorizontalAlignment.Center;
             this.c_thumb_compare_1.VerticalAlignment = VerticalAlignment.Bottom;
             this.c_thumb_compare_2.VerticalAlignment = VerticalAlignment.Top;
-            GlobalSettings.Instance.LastComparedFile = fname;
-            curr_compare_fname = fname;
+            GlobalSettings.Instance.LastComparedFile = file_path;
+            curr_compare_file_path = file_path;
             this.b_reload_compare.IsEnabled = true;
         });
 
@@ -405,7 +405,7 @@ public partial class MainWindow : Window
             }
 
             lock (awaiting_mass_gen_lst)
-                awaiting_mass_gen_lst.AddRange(lst.Select(fname => (fname, force_regen)));
+                awaiting_mass_gen_lst.AddRange(lst.Select(file_path => (file_path, force_regen)));
             delayed_mass_gen.TriggerNow();
         }
 
@@ -414,7 +414,7 @@ public partial class MainWindow : Window
             static T execute_any<T>(String descr, params Func<Action, T>[] funcs)
             {
                 var wh = new System.Threading.ManualResetEventSlim(false);
-                var excs = new List<Exception>();
+                var exceptions = new List<Exception>();
                 var left = funcs.Length;
 
                 T? res = default;
@@ -437,8 +437,8 @@ public partial class MainWindow : Window
                         }
                         catch (Exception e)
                         {
-                            using var excs_locker = new ObjectLocker(excs);
-                            excs.Add(e);
+                            using var exceptions_locker = new ObjectLocker(exceptions);
+                            exceptions.Add(e);
                             left -= 1;
                             if (left == 0) wh.Set();
                         }
@@ -451,18 +451,18 @@ public partial class MainWindow : Window
 
                 wh.Wait();
                 if (!res_set)
-                    throw new AggregateException(excs);
+                    throw new AggregateException(exceptions);
 
                 return res!;
             }
 
-            var exts = GlobalSettings.Instance.AllowedExts;
-            var es_arg = "ext:" + exts.JoinToString(';');
+            var extensions = GlobalSettings.Instance.AllowedExtensions;
+            var es_arg = "ext:" + extensions.JoinToString(';');
 
             return inp.AsParallel().SelectMany(path =>
             {
                 if (File.Exists(path))
-                    return Enumerable.Repeat(path, exts.MatchesFile(path) ? 1 : 0);
+                    return Enumerable.Repeat(path, extensions.MatchesFile(path) ? 1 : 0);
                 if (Directory.Exists(path))
                     return execute_any($"get files in [{path}]",
                         try_cancel =>
@@ -472,11 +472,11 @@ public partial class MainWindow : Window
                             {
                                 foreach (var subdir in Directory.EnumerateDirectories(dir))
                                     on_dir(subdir);
-                                foreach (var fname in Directory.EnumerateFiles(dir))
+                                foreach (var file_path in Directory.EnumerateFiles(dir))
                                 {
                                     try_cancel();
-                                    if (!exts.MatchesFile(fname)) continue;
-                                    res.Add(fname);
+                                    if (!extensions.MatchesFile(file_path)) continue;
+                                    res.Add(file_path);
                                 }
                             }
                             on_dir(path);
@@ -485,10 +485,10 @@ public partial class MainWindow : Window
                         try_cancel =>
                         {
                             var res = new List<String>();
-                            foreach (var fname in new ESQuary(path, es_arg))
+                            foreach (var file_path in new ESQuery(path, es_arg))
                             {
                                 try_cancel();
-                                res.Add(fname);
+                                res.Add(file_path);
                             }
                             return res.AsEnumerable();
                         }
@@ -518,8 +518,8 @@ public partial class MainWindow : Window
                 }
                 else if (e.ChangedButton == MouseButton.Middle)
                 {
-                    if (curr_compare_fname != null)
-                        System.Diagnostics.Process.Start("explorer", $"/select,\"{curr_compare_fname}\"");
+                    if (curr_compare_file_path != null)
+                        System.Diagnostics.Process.Start("explorer", $"/select,\"{curr_compare_file_path}\"");
                     e.Handled = true;
                 }
             });
@@ -537,8 +537,8 @@ public partial class MainWindow : Window
 
         this.b_reload_compare.Click += (o, e) => Err.Handle(() =>
         {
-            if (curr_compare_fname is null) return;
-            begin_thumb_compare(curr_compare_fname);
+            if (curr_compare_file_path is null) return;
+            begin_thumb_compare(curr_compare_file_path);
         });
 
         (String[] inp, String[] lst)? drag_cache = null;

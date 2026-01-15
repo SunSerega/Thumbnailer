@@ -14,7 +14,7 @@ public class ESQuaryTests
     public void ESQuaryTest()
     {
         var dir = Environment.CurrentDirectory+@"\";
-        var fls = new ESQuary(dir, "ext:dll").Select(fname =>
+        var fls = new ESQuery(dir, "ext:dll").Select(fname =>
         {
             if (!fname.StartsWith(dir))
                 throw new FormatException(fname);
@@ -31,7 +31,7 @@ public class ESQuaryTests
     [TestMethod]
     public void ESQuaryStressTest()
     {
-        using var enmr = new ESQuary("ext:avi;flac;gif;m4a;mkv;mov;mp3;mp4;ogg;webm;webp;psd;png;jpg").GetEnumerator();
+        using var enmr = new ESQuery("ext:avi;flac;gif;m4a;mkv;mov;mp3;mp4;ogg;webm;webp;psd;png;jpg").GetEnumerator();
         while (enmr.MoveNext())
             _ = enmr.Current;
     }

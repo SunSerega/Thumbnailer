@@ -19,7 +19,7 @@ partial class Test
 
     static void Main()
     {
-        var q = new ESQuary("\"C:\\0\\Sort\\\" ext:lnk");
+        var q = new ESQuery("\"C:\\0\\Sort\\\" ext:lnk");
         var e = q.GetEnumerator();
         while (e.MoveNext())
             Console.WriteLine(e.Current);
@@ -111,22 +111,22 @@ partial class Test
         };
         otp_thr.Start();
 
-        foreach (var fname in new ESQuary("")/**.Take(1000)/**/)
+        foreach (var fname in new ESQuery("")/**.Take(1000)/**/)
         {
             if (fname.Contains("$RECYCLE.BIN")) continue;
             found_c += 1;
-            thr_pool.AddJob(fname, change_subjob =>
+            thr_pool.AddJob(fname, change_sub_job =>
             {
                 try
                 {
 
-                    //change_subjob("getting metadata");
+                    //change_sub_job("getting metadata");
                     var metadata_s = FFmpeg.Invoke($"-i \"{fname}\" -hide_banner -show_format -show_streams -print_format xml", () => true, exe: "probe").Output!;
-                    //change_subjob(null);
+                    //change_sub_job(null);
 
-                    //change_subjob("parsing metadata XML");
+                    //change_sub_job("parsing metadata XML");
                     var metadata_xml = XDocument.Parse(metadata_s).Root ?? throw new InvalidOperationException("No xml root");
-                    //change_subjob(null);
+                    //change_sub_job(null);
 
                     add_xml_node(metadata_xml.Name.LocalName, metadata_xml, fname);
 

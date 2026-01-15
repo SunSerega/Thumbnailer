@@ -132,9 +132,9 @@ public partial class JobList : Window
                         {
                             wjl.ChangeJob(ind, name);
                         },
-                        on_subjob_changed: (ind, new_subjob) =>
+                        on_sub_job_changed: (ind, new_sub_job) =>
                         {
-                            wjl.ChangeSubJob(ind, new_subjob);
+                            wjl.ChangeSubJob(ind, new_sub_job);
                         },
                         on_finished: ind =>
                         {
@@ -169,7 +169,7 @@ public sealed class WorkingJobList : FrameworkElement
     private readonly Line[] hor_lines;
     private readonly Line[] ver_lines;
     private readonly Rectangle[] header_rects;
-    private readonly (TextBlock name, TextBlock subjob)[] content_tbs;
+    private readonly (TextBlock name, TextBlock sub_job)[] content_tbs;
     private readonly Visual[] all_visuals;
 
     private static Line MakeLine() => new()
@@ -187,7 +187,7 @@ public sealed class WorkingJobList : FrameworkElement
     {
 
         this.header_brushes = Enumerable.Range(0, max_jobs).Select(i => new SolidColorBrush(
-            ColorExtensions.FromAhsb(255, i/(Double)max_jobs, 1, 1)
+            ColorExtensions.FromAHSB(255, i/(Double)max_jobs, 1, 1)
         )).ToArray();
 
         this.hor_lines = Enumerable.Range(0, max_jobs-1).Select(_ => MakeLine()).ToArray();
@@ -198,7 +198,7 @@ public sealed class WorkingJobList : FrameworkElement
         this.all_visuals = Enumerable.Empty<UIElement>()
             .Concat(this.header_rects)
             .Concat(this.content_tbs.Select(t => t.name))
-            .Concat(this.content_tbs.Select(t => t.subjob))
+            .Concat(this.content_tbs.Select(t => t.sub_job))
             .Concat(this.hor_lines)
             .Concat(this.ver_lines)
             .ToArray();
@@ -238,13 +238,13 @@ public sealed class WorkingJobList : FrameworkElement
         if (name is null) this.ChangeSubJob(ind, null);
     }
 
-    public void ChangeSubJob(Int32 ind, String? subjob)
+    public void ChangeSubJob(Int32 ind, String? sub_job)
     {
-        if (this.content_tbs[ind].subjob.DesiredSize.Width >= this.max_subjob_w)
+        if (this.content_tbs[ind].sub_job.DesiredSize.Width >= this.max_sub_job_w)
             this.InvalidateMeasure();
-        this.content_tbs[ind].subjob.Text = subjob??"";
-        this.content_tbs[ind].subjob.Background =
-            subjob is null ? Brushes.LightGray : Brushes.Transparent;
+        this.content_tbs[ind].sub_job.Text = sub_job??"";
+        this.content_tbs[ind].sub_job.Background =
+            sub_job is null ? Brushes.LightGray : Brushes.Transparent;
     }
 
     protected override Int32 VisualChildrenCount => this.all_visuals.Length;
@@ -252,7 +252,7 @@ public sealed class WorkingJobList : FrameworkElement
 
     private Int32 max_header_w = 0;
     private Double max_name_w = 0;
-    private Double max_subjob_w = 0;
+    private Double max_sub_job_w = 0;
     protected override Size MeasureOverride(Size sz)
     {
         //var sw = Stopwatch.StartNew();
@@ -260,28 +260,28 @@ public sealed class WorkingJobList : FrameworkElement
 
         this.max_header_w = 0;
         this.max_name_w = 0;
-        this.max_subjob_w = 0;
+        this.max_sub_job_w = 0;
 
-        foreach (var (name_tb, subjob_tb) in this.content_tbs)
+        foreach (var (name_tb, sub_job_tb) in this.content_tbs)
         {
 
             name_tb.Measure(inf_sz);
-            subjob_tb.Measure(inf_sz);
+            sub_job_tb.Measure(inf_sz);
 
             if (name_tb.DesiredSize.Width>this.max_name_w)
                 this.max_name_w = name_tb.DesiredSize.Width;
-            if (subjob_tb.DesiredSize.Width>this.max_subjob_w)
-                this.max_subjob_w = subjob_tb.DesiredSize.Width;
+            if (sub_job_tb.DesiredSize.Width>this.max_sub_job_w)
+                this.max_sub_job_w = sub_job_tb.DesiredSize.Width;
 
-            var h = (Int32)Math.Ceiling(Math.Max(name_tb.DesiredSize.Height, subjob_tb.DesiredSize.Height));
+            var h = (Int32)Math.Ceiling(Math.Max(name_tb.DesiredSize.Height, sub_job_tb.DesiredSize.Height));
             if (h > this.max_header_w)
                 this.max_header_w = h;
 
         }
-        //foreach (var (name_tb, subjob_tb) in content_tbs)
+        //foreach (var (name_tb, sub_job_tb) in content_tbs)
         //{
         //    name_tb.Measure(new(max_name_w, max_header_w));
-        //    subjob_tb.Measure(new(max_name_w, max_header_w));
+        //    sub_job_tb.Measure(new(max_name_w, max_header_w));
         //}
 
         foreach (var header_r in this.header_rects)
@@ -292,7 +292,7 @@ public sealed class WorkingJobList : FrameworkElement
         }
 
         sz = new(
-            Math.Min(this.max_header_w+1+this.max_name_w+1+this.max_subjob_w, sz.Width),
+            Math.Min(this.max_header_w+1+this.max_name_w+1+this.max_sub_job_w, sz.Width),
             (this.max_header_w+1)*this.content_tbs.Length - 1
         );
         //JobList.t1!.Text = sw.Elapsed.ToString();
@@ -304,11 +304,11 @@ public sealed class WorkingJobList : FrameworkElement
         //var sw = Stopwatch.StartNew();
         var header_w = this.max_header_w;
         var name_w = this.max_name_w;
-        var subjob_w = this.max_subjob_w;
+        var sub_job_w = this.max_sub_job_w;
 
         {
-            var extra_w = sz.Width - (this.max_header_w+1+this.max_name_w+1+this.max_subjob_w);
-            var w_diff = subjob_w - name_w;
+            var extra_w = sz.Width - (this.max_header_w+1+this.max_name_w+1+this.max_sub_job_w);
+            var w_diff = sub_job_w - name_w;
 
             if (extra_w!=0 && w_diff!=0)
             {
@@ -317,25 +317,25 @@ public sealed class WorkingJobList : FrameworkElement
                 if (s_extra == Math.Sign(w_diff))
                     name_w += d;
                 else
-                    subjob_w += d;
+                    sub_job_w += d;
                 extra_w -= d;
             }
 
             {
                 var d = extra_w/2;
                 name_w += d;
-                subjob_w += d;
+                sub_job_w += d;
             }
         }
 
         name_w = Math.Ceiling(name_w);
-        subjob_w = Math.Ceiling(subjob_w);
+        sub_job_w = Math.Ceiling(sub_job_w);
 
         {
             var name_x = header_w;
             name_x += 1;
-            var subjob_x = name_x + name_w;
-            subjob_x += 1;
+            var sub_job_x = name_x + name_w;
+            sub_job_x += 1;
 
             this.ver_lines[0].X1 = name_x; this.ver_lines[0].Y1 = 0;
             this.ver_lines[0].X2 = name_x; this.ver_lines[0].Y2 = sz.Height;
@@ -343,19 +343,19 @@ public sealed class WorkingJobList : FrameworkElement
             this.ver_lines[0].Arrange(new(sz));
             //sw.Start();
 
-            this.ver_lines[1].X1 = subjob_x; this.ver_lines[1].Y1 = 0;
-            this.ver_lines[1].X2 = subjob_x; this.ver_lines[1].Y2 = sz.Height;
+            this.ver_lines[1].X1 = sub_job_x; this.ver_lines[1].Y1 = 0;
+            this.ver_lines[1].X2 = sub_job_x; this.ver_lines[1].Y2 = sz.Height;
             //sw.Stop();
             this.ver_lines[1].Arrange(new(sz));
             //sw.Start();
 
             var y = 0;
-            foreach (var (header_r, (name_tb, subjob_tb)) in this.header_rects.Zip(this.content_tbs))
+            foreach (var (header_r, (name_tb, sub_job_tb)) in this.header_rects.Zip(this.content_tbs))
             {
                 //sw.Stop();
                 header_r.Arrange(new(0, y, header_w, header_w));
                 name_tb.Arrange(new(name_x, y, name_w, header_w));
-                subjob_tb.Arrange(new(subjob_x, y, subjob_w, header_w));
+                sub_job_tb.Arrange(new(sub_job_x, y, sub_job_w, header_w));
                 //sw.Start();
                 y += header_w+1;
             }
@@ -375,7 +375,7 @@ public sealed class WorkingJobList : FrameworkElement
         }
 
         sz = new(
-            header_w +1+ name_w +1+ subjob_w,
+            header_w +1+ name_w +1+ sub_job_w,
             (this.max_header_w+1)*this.content_tbs.Length - 1
         );
         //JobList.t2!.Text = sw.Elapsed.ToString();

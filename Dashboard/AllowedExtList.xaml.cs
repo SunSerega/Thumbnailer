@@ -82,7 +82,7 @@ public partial class AllowedExtList : UserControl
 
     public void AddFromSettings()
     {
-        foreach (var ext in GlobalSettings.Instance.AllowedExts)
+        foreach (var ext in GlobalSettings.Instance.AllowedExtensions)
         {
             if (!this.selected_exts.Add(ext))
                 throw new InvalidOperationException();
@@ -119,9 +119,9 @@ public partial class AllowedExtList : UserControl
     {
         if (!this.selected_exts.Add(ext))
             throw new InvalidOperationException();
-        this.b_check_n_commit.IsEnabled = this.selected_exts != GlobalSettings.Instance.AllowedExts;
+        this.b_check_n_commit.IsEnabled = this.selected_exts != GlobalSettings.Instance.AllowedExtensions;
 
-        if (GlobalSettings.Instance.AllowedExts.Contains(ext))
+        if (GlobalSettings.Instance.AllowedExtensions.Contains(ext))
         {
             var vis = this.ext_vis_map[ext];
             vis.b_body.Background = b_ext_commited;
@@ -144,9 +144,9 @@ public partial class AllowedExtList : UserControl
     {
         if (!this.selected_exts.Remove(ext))
             throw new InvalidOperationException();
-        this.b_check_n_commit.IsEnabled = this.selected_exts != GlobalSettings.Instance.AllowedExts;
+        this.b_check_n_commit.IsEnabled = this.selected_exts != GlobalSettings.Instance.AllowedExtensions;
 
-        if (GlobalSettings.Instance.AllowedExts.Contains(ext))
+        if (GlobalSettings.Instance.AllowedExtensions.Contains(ext))
         {
             var vis = this.ext_vis_map[ext];
             vis.b_body.Background = b_ext_removed;
@@ -174,8 +174,8 @@ public partial class AllowedExtList : UserControl
 
     public void CommitAll()
     {
-        var add = this.selected_exts.Where(ext => !GlobalSettings.Instance.AllowedExts.Contains(ext)).ToArray();
-        var rem = GlobalSettings.Instance.AllowedExts.Where(ext => !this.selected_exts.Contains(ext)).ToArray();
+        var add = this.selected_exts.Where(ext => !GlobalSettings.Instance.AllowedExtensions.Contains(ext)).ToArray();
+        var rem = GlobalSettings.Instance.AllowedExtensions.Where(ext => !this.selected_exts.Contains(ext)).ToArray();
 
         if (add.Length==0 && rem.Length == 0)
             throw new InvalidOperationException();
@@ -231,7 +231,7 @@ public partial class AllowedExtList : UserControl
         }
         AllowedExtInstaller.Trigger();
 
-        GlobalSettings.Instance.AllowedExts = new(this.selected_exts);
+        GlobalSettings.Instance.AllowedExtensions = new(this.selected_exts);
         this.b_check_n_commit.IsEnabled = false;
     }
 

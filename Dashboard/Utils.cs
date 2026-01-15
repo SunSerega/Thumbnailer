@@ -99,7 +99,7 @@ public readonly struct ByteCount(Int64 in_bytes) : IEquatable<ByteCount>, ISetti
 public static class ColorExtensions
 {
 
-    public static Color FromAhsb(Byte a, Double h, Double s, Double b)
+    public static Color FromAHSB(Byte a, Double h, Double s, Double b)
     {
         //h %= 1;
         if (h < 0 || 1 < h) throw new ArgumentOutOfRangeException(nameof(h), "hue must be between 0 and 1");
@@ -259,12 +259,12 @@ public static class FFmpeg
 
 }
 
-public sealed class ESQuary : IEnumerable<String>
+public sealed class ESQuery : IEnumerable<String>
 {
     private readonly String args;
 
-    public ESQuary(String args) => this.args = args;
-    public ESQuary(String path, String arg)
+    public ESQuery(String args) => this.args = args;
+    public ESQuery(String path, String arg)
     {
         if (!Directory.Exists(path))
             throw new InvalidOperationException();
@@ -324,12 +324,12 @@ public sealed class ESQuary : IEnumerable<String>
 
 public static class Log
 {
-    private const String log_fname = "Dashboard.log";
+    private const String log_file_name = "Dashboard.log";
     private static readonly Object log_lock = new();
     private static readonly System.Text.Encoding enc = new System.Text.UTF8Encoding(true);
 
     public static Int32 Count { get; private set; } =
-        !File.Exists(log_fname) ? 0 : File.ReadLines(log_fname, enc).Count();
+        !File.Exists(log_file_name) ? 0 : File.ReadLines(log_file_name, enc).Count();
 
     private static readonly String[] line_separators = ["\r\n", "\n", "\r"];
 
@@ -339,7 +339,7 @@ public static class Log
     {
         using var log_locker = new ObjectLocker(log_lock);
         var lns = s.Split(line_separators, StringSplitOptions.None);
-        File.AppendAllLines(log_fname, lns, enc);
+        File.AppendAllLines(log_file_name, lns, enc);
         Count += lns.Length;
         CountUpdated?.Invoke();
         Console.Beep(2000, 30);
@@ -347,7 +347,7 @@ public static class Log
 
     public static void Show() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
     {
-        FileName = log_fname,
+        FileName = log_file_name,
         UseShellExecute = true,
         Verb = "open",
     })?.Dispose();
@@ -372,9 +372,9 @@ public static class TTS
 public static class BitmapUtils
 {
 
-    public static BitmapImage LoadUncached(String fname)
+    public static BitmapImage LoadUnCached(String file_path)
     {
-        using var str = File.OpenRead(fname);
+        using var str = File.OpenRead(file_path);
         var res = new BitmapImage();
         res.BeginInit();
         res.CacheOption = BitmapCacheOption.OnLoad;

@@ -94,7 +94,7 @@ public static class AllowedExtInstaller
             }
 
         static IEnumerable<String> QueryExts(List<String> exts) =>
-            exts.Count == 0 ? [] : new ESQuary("ext:"+exts.JoinToString(';'));
+            exts.Count == 0 ? [] : new ESQuery("ext:"+exts.JoinToString(';'));
 
         foreach (var fname in QueryExts(reset_exts))
         {

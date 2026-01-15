@@ -35,7 +35,7 @@ public class ThumbGenerator
 
     private sealed class CacheFileLoadCanceledException(String? message) : Exception(message) { }
 
-    public ThumbGenerator(CustomThreadPool thr_pool, String cache_dir, Action<String?> change_subjob)
+    public ThumbGenerator(CustomThreadPool thr_pool, String cache_dir, Action<String?> change_sub_job)
     {
         this.thr_pool = thr_pool;
         this.cache_dir = Directory.CreateDirectory(cache_dir);
@@ -52,7 +52,7 @@ public class ThumbGenerator
         for (var i = 0; i < dirs.Length; ++i)
         {
             if (Common.IsShuttingDown) return;
-            change_subjob($"Loaded {i}/{dirs.Length}");
+            change_sub_job($"Loaded {i}/{dirs.Length}");
             var dir = dirs[i];
             Action? purge_act = () => dir.Delete(true);
             try
@@ -102,12 +102,12 @@ public class ThumbGenerator
                     failed_load.Add((dir.Name, e.Message));
             }
         }
-        change_subjob(null);
+        change_sub_job(null);
 
         Action? before_cleanup_loop = null;
         if (purge_acts.Count!=0)
         {
-            change_subjob("Purge");
+            change_sub_job("Purge");
 
             var lns = new List<String>();
             void header(String h)
@@ -152,7 +152,7 @@ public class ThumbGenerator
                 foreach (var purge_act in purge_acts) purge_act();
             });
 
-            change_subjob(null);
+            change_sub_job(null);
         }
 
         new Thread(() =>
@@ -194,7 +194,7 @@ public class ThumbGenerator
         private Double last_pos = Double.NaN;
         private String? last_otp_fname = null;
 
-        public String Extract(Boolean force_regen, Double pos, Action<String?> change_subjob, Action<Double>? on_pre_extract_progress)
+        public String Extract(Boolean force_regen, Double pos, Action<String?> change_sub_job, Action<Double>? on_pre_extract_progress)
         {
             if (pos<0 || pos>1)
                 throw new InvalidOperationException();
@@ -202,7 +202,7 @@ public class ThumbGenerator
             if (!force_regen && pos==this.last_pos)
                 return this.last_otp_fname ?? throw null!;
 
-            var otp_fname = extract(pos, change_subjob, on_pre_extract_progress);
+            var otp_fname = extract(pos, change_sub_job, on_pre_extract_progress);
 
             this.last_otp_fname = otp_fname;
             this.last_pos = pos;
@@ -227,14 +227,14 @@ public class ThumbGenerator
             get
             {
                 using var this_locker = new ObjectLocker(this);
-                return BitmapUtils.LoadUncached(this.CurrentThumbPath);
+                return BitmapUtils.LoadUnCached(this.CurrentThumbPath);
             }
         }
 
         public IReadOnlyList<ThumbSource> ThumbSources { get; }
         public Int32 ChosenThumbOptionInd { get; }
 
-        public void ApplySourceAt(Boolean force_regen, Action<String?> change_subjob, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress);
+        public void ApplySourceAt(Boolean force_regen, Action<String?> change_sub_job, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress);
 
         public sealed class CacheUse(
             ICachedFileInfo cfi,
@@ -282,7 +282,7 @@ public class ThumbGenerator
         public IReadOnlyList<ThumbSource> ThumbSources => [new ThumbSource(fname, default, (_, _, _) => fname)];
         public Int32 ChosenThumbOptionInd => 0;
 
-        public void ApplySourceAt(Boolean force_regen, Action<String?> change_subjob, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress) =>
+        public void ApplySourceAt(Boolean force_regen, Action<String?> change_sub_job, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress) =>
             throw new NotImplementedException();
 
         public ICachedFileInfo.CacheUse BeginUse(String cause, Func<Boolean> is_freed_check) => new(this, cause, is_freed_check);
@@ -340,7 +340,7 @@ public class ThumbGenerator
         private Boolean error_generating = false;
         public Boolean IsDeletable =>
             !File.Exists(this.InpPath) ||
-            !GlobalSettings.Instance.AllowedExts.MatchesFile(this.InpPath) ||
+            !GlobalSettings.Instance.AllowedExtensions.MatchesFile(this.InpPath) ||
             (this.error_generating && this.LastCacheUseTime+TimeSpan.FromSeconds(30) < DateTime.UtcNow);
 
         #endregion
@@ -356,12 +356,12 @@ public class ThumbGenerator
             this.settings.CurrentThumb = source.Extract(false, 0.3, null!, null);
             COMManip.ResetThumbFor(this.InpPath, TimeSpan.Zero);
         }
-        private void SetSources(Action<String?> change_subjob, ThumbSource[] thumb_sources)
+        private void SetSources(Action<String?> change_sub_job, ThumbSource[] thumb_sources)
         {
             if (this.settings.ChosenStreamPositions.Count != 0 && this.settings.ChosenStreamPositions.Count != thumb_sources.Length)
                 this.settings.ChosenStreamPositions = ChosenStreamPositionsInfo.Empty;
             this.thumb_sources = thumb_sources;
-            this.ApplySourceAt(true, change_subjob, this.settings.ChosenThumbOptionInd??thumb_sources.Length-1, null, out _, null);
+            this.ApplySourceAt(true, change_sub_job, this.settings.ChosenThumbOptionInd??thumb_sources.Length-1, null, out _, null);
         }
         private void ResetSources()
         {
@@ -369,7 +369,7 @@ public class ThumbGenerator
             //if (run_gc) GC.Collect();
         }
 
-        public void ApplySourceAt(Boolean force_regen, Action<String?> change_subjob, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress)
+        public void ApplySourceAt(Boolean force_regen, Action<String?> change_sub_job, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress)
         {
             using var this_locker = new ObjectLocker(this);
             var source = this.ThumbSources[ind];
@@ -380,7 +380,7 @@ public class ThumbGenerator
             String res;
             try
             {
-                res = source.Extract(force_regen, pos, change_subjob, on_pre_extract_progress);
+                res = source.Extract(force_regen, pos, change_sub_job, on_pre_extract_progress);
             }
             catch when (this.IsDeletable)
             {
@@ -840,7 +840,7 @@ public class ThumbGenerator
             this.SetTempSource(CommonThumbSources.Ungenerated);
 
             if (on_regenerated!=null || this.gen_acts.IsEmpty)
-                this.gen_acts.Enqueue(change_subjob =>
+                this.gen_acts.Enqueue(change_sub_job =>
                 {
                     // For now have removed the setting for this
                     //var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -848,32 +848,32 @@ public class ThumbGenerator
                     var sources = new List<ThumbSource>();
                     ThumbSource[]? curr_gen_thumb_sources = null;
 
-                    change_subjob("getting metadata");
+                    change_sub_job("getting metadata");
                     //TODO Had an issue where after hibernation the process was no longer associated with Process object, and it just sat there waiting for nothing
                     var ffmpeg = FFmpeg.Invoke($"-i \"{inp_fname}\" -hide_banner -show_format -show_streams -count_packets -print_format xml", () => true, exe: "probe");
                     var metadata_s = ffmpeg.Output!;
-                    change_subjob(null);
+                    change_sub_job(null);
 
                     // Set below, after processing all streams
                     // Because sanity checks of format xml rely on sources list
                     TimeSpan? global_dur = null;
                     var global_dur_s = "";
-                    void apply_dur(String inp_fname, Action? inp_dispose, String otp_fname, Action<String?> change_subjob)
+                    void apply_dur(String inp_fname, Action? inp_dispose, String otp_fname, Action<String?> change_sub_job)
                     {
-                        change_subjob("apply dur: load bg image");
+                        change_sub_job("apply dur: load bg image");
                         Size sz;
                         var bg_im = new Image();
                         {
-                            var bg_im_source = BitmapUtils.LoadUncached(inp_fname);
+                            var bg_im_source = BitmapUtils.LoadUnCached(inp_fname);
                             sz = new(bg_im_source.Width, bg_im_source.Height);
                             if (sz.Width>256 || sz.Height>256)
                                 throw new InvalidOperationException();
                             bg_im.Source = bg_im_source;
                         }
                         inp_dispose?.Invoke();
-                        change_subjob(null);
+                        change_sub_job(null);
 
-                        change_subjob("apply dur: compose output");
+                        change_sub_job("apply dur: compose output");
                         var res_c = new Grid();
                         res_c.Children.Add(bg_im);
                         res_c.Children.Add(new Viewbox
@@ -909,37 +909,37 @@ public class ThumbGenerator
                                 }
                             },
                         });
-                        change_subjob(null);
+                        change_sub_job(null);
 
-                        change_subjob("apply dur: render output");
+                        change_sub_job("apply dur: render output");
                         var bitmap = new RenderTargetBitmap((Int32)sz.Width, (Int32)sz.Height, 96, 96, PixelFormats.Pbgra32);
                         res_c.Measure(sz);
                         res_c.Arrange(new(sz));
                         bitmap.Render(res_c);
-                        change_subjob(null);
+                        change_sub_job(null);
 
-                        change_subjob("apply dur: save output");
+                        change_sub_job("apply dur: save output");
                         var enc = new PngBitmapEncoder();
                         enc.Frames.Add(BitmapFrame.Create(bitmap));
                         using (Stream fs = File.Create(otp_fname))
                             enc.Save(fs);
                         this.InvokeCacheSizeChanged(+FileSize(otp_fname));
-                        change_subjob(null);
+                        change_sub_job(null);
 
                     }
 
                     try
                     {
-                        change_subjob("parsing metadata XML");
+                        change_sub_job("parsing metadata XML");
                         var metadata_xml = XDocument.Parse(metadata_s).Root!;
-                        change_subjob(null);
+                        change_sub_job(null);
 
                         var any_dur = false; // be it video or audio
                         if (metadata_xml.Descendants("streams").SingleOrDefault() is XElement streams_xml)
                             foreach (var stream_xml in streams_xml.Descendants("stream"))
                             {
                                 var stream_ind = Int32.Parse(stream_xml.Attribute("index")!.Value);
-                                change_subjob($"checking stream#{stream_ind}");
+                                change_sub_job($"checking stream#{stream_ind}");
 
                                 var codec_type_s = stream_xml.Attribute("codec_type")!.Value;
 
@@ -1036,7 +1036,7 @@ public class ThumbGenerator
 
                                 var last_pos = Double.NaN;
                                 var last_otp_fname = default(String);
-                                sources.Add(new(source_name, l_dur, (pos, change_subjob, pre_extract_progress) =>
+                                sources.Add(new(source_name, l_dur, (pos, change_sub_job, pre_extract_progress) =>
                                 {
                                     using var this_locker = new ObjectLocker(this);
                                     try
@@ -1048,7 +1048,7 @@ public class ThumbGenerator
                                             pre_extracted_strong_ref = new Byte[]?[frame_count];
                                             pre_extracted_weak_ref.SetTarget(pre_extracted_strong_ref);
 
-                                            this.gen.thr_pool.AddJob($"pre extract [{stream_ind}] for [{inp_fname}]", change_subjob =>
+                                            this.gen.thr_pool.AddJob($"pre extract [{stream_ind}] for [{inp_fname}]", change_sub_job =>
                                             {
                                                 var res = pre_extracted_strong_ref;
                                                 pre_extracted_strong_ref = null;
@@ -1069,7 +1069,7 @@ public class ThumbGenerator
                                                     res_i += 1;
                                                     var p = res_i/(Double)frame_count;
                                                     pre_extract_progress(p);
-                                                    change_subjob($"done: {res_i}/{frame_count} ({p:P2})");
+                                                    change_sub_job($"done: {res_i}/{frame_count} ({p:P2})");
                                                 }
 
                                                 var frame_str = default(Stream);
@@ -1178,16 +1178,16 @@ public class ThumbGenerator
                                         args.Add($"-y");
                                         args.Add($"-nostdin");
 
-                                        change_subjob("extract thumb");
+                                        change_sub_job("extract thumb");
                                         FFmpeg.Invoke(args.JoinToString(' '), () => File.Exists(otp_fname),
                                             execute_in: ffmpeg_path,
                                             handle_inp: handle_inp
                                         ).Wait();
                                         this.InvokeCacheSizeChanged(+FileSize(otp_fname));
-                                        change_subjob(null);
+                                        change_sub_job(null);
 
                                         if (global_dur_s!="")
-                                            apply_dur(otp_fname, otp_temp.Dispose, otp_fname, change_subjob);
+                                            apply_dur(otp_fname, otp_temp.Dispose, otp_fname, change_sub_job);
 
                                         l_temps.GiveToCFI(otp_temp_name);
                                         l_temps.VerifyEmpty();
@@ -1206,7 +1206,7 @@ public class ThumbGenerator
                                     }
                                 }));
 
-                                change_subjob(null);
+                                change_sub_job(null);
                             }
 
                         var format_xml = metadata_xml.Descendants("format").SingleOrDefault();
@@ -1220,7 +1220,7 @@ public class ThumbGenerator
                         }
                         else if (any_dur && format_xml.Attribute("duration") is XAttribute global_dur_xml)
                         {
-                            change_subjob("make dur string");
+                            change_sub_job("make dur string");
                             global_dur = TimeSpan.FromSeconds(Double.Parse(global_dur_xml.Value));
 
                             if (global_dur_s!="" || global_dur.Value.TotalHours>=1)
@@ -1237,7 +1237,7 @@ public class ThumbGenerator
                                 if (frac_s!="") global_dur_s += '_'+frac_s;
                             }
 
-                            change_subjob(null);
+                            change_sub_job(null);
                         }
 
                     }
@@ -1264,7 +1264,7 @@ public class ThumbGenerator
                             sources.Add(CommonThumbSources.SoundOnly);
                         else
                         {
-                            sources.Add(new("sound+dur", TimeSpan.Zero, (pos, change_subjob, pre_extract_progress) =>
+                            sources.Add(new("sound+dur", TimeSpan.Zero, (pos, change_sub_job, pre_extract_progress) =>
                             {
                                 var inp_fname = CommonThumbSources.SoundOnly.Extract(false, 0, null!, null);
 
@@ -1275,7 +1275,7 @@ public class ThumbGenerator
                                 var otp_temp = l_temps.AddFile(otp_temp_name, "thumb.png");
                                 var otp_fname = otp_temp.Path;
 
-                                apply_dur(inp_fname, null, otp_fname, change_subjob);
+                                apply_dur(inp_fname, null, otp_fname, change_sub_job);
 
                                 l_temps.GiveToCFI(otp_temp_name);
                                 l_temps.VerifyEmpty();
@@ -1288,7 +1288,7 @@ public class ThumbGenerator
 
                     using var init_source_use = this.BeginUse("Initial source use", () => false);
                     curr_gen_thumb_sources = [.. sources];
-                    this.SetSources(change_subjob, curr_gen_thumb_sources);
+                    this.SetSources(change_sub_job, curr_gen_thumb_sources);
 
                     this.settings.LastInpChangeTime = write_time;
                     this.settings.CurrentThumbIsFinal = true;
@@ -1297,7 +1297,7 @@ public class ThumbGenerator
                 });
 
             if (1==Interlocked.Increment(ref this.gen_jobs_assigned))
-                this.gen_job_obj = this.gen.thr_pool.AddJob($"Generating thumb for [{inp_fname}] because {cause}", change_subjob =>
+                this.gen_job_obj = this.gen.thr_pool.AddJob($"Generating thumb for [{inp_fname}] because {cause}", change_sub_job =>
                 {
                     do
                     {
@@ -1308,7 +1308,7 @@ public class ThumbGenerator
                             if (this.has_shut_down) return;
                             using var this_locker = new ObjectLocker(this);
                             if (this.has_shut_down) return;
-                            act(change_subjob);
+                            act(change_sub_job);
                         }
                         catch (Exception e)
                         {
@@ -1422,12 +1422,12 @@ public class ThumbGenerator
             this.InternalGen(fname, nameof(MassGenerate), null, null, force_regen);
     });
 
-    public void RegenAll(Boolean force_regen) => this.thr_pool.AddJob(nameof(RegenAll), change_subjob => this.purge_lock.ManyLocked(() =>
+    public void RegenAll(Boolean force_regen) => this.thr_pool.AddJob(nameof(RegenAll), change_sub_job => this.purge_lock.ManyLocked(() =>
     {
         var cfis = this.files.Values.ToArray();
         for (var i = 0; i<cfis.Length; i++)
         {
-            change_subjob($"{i}/{cfis.Length} ({i/(Double)cfis.Length:P2})");
+            change_sub_job($"{i}/{cfis.Length} ({i/(Double)cfis.Length:P2})");
             var cfi = cfis[i];
             if (cfi.CurrentThumbIsFinal && cfi.LastCacheUseTime==default) continue;
             cfi.GenerateThumb("Regen", null, null, force_regen, false);
@@ -1509,12 +1509,12 @@ public class ThumbGenerator
         }
     }, with_priority: false);
 
-    public void ClearAll(Action<String?> change_subjob) => this.purge_lock.OneLocked(() =>
+    public void ClearAll(Action<String?> change_sub_job) => this.purge_lock.OneLocked(() =>
     {
         while (!this.files.IsEmpty)
             try
             {
-                change_subjob($"left: {this.files.Count}");
+                change_sub_job($"left: {this.files.Count}");
                 if (!this.files.TryRemove(this.files.Keys.First(), out var cfi))
                     continue;
                 cfi.Erase();
