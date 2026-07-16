@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -17,7 +18,7 @@ public partial class AllowedExtList : UserControl
     private readonly FileExtList selected_exts = [];
     private readonly Dictionary<String, AllowedExt> ext_vis_map = [];
 
-    private static readonly Brush b_ext_commited = Brushes.Transparent;
+    private static readonly Brush b_ext_committed = Brushes.Transparent;
     private static readonly Brush b_ext_added = Brushes.YellowGreen;
     private static readonly Brush b_ext_removed = Brushes.Coral;
     private static readonly Brush b_ext_broken = Brushes.Violet;
@@ -33,9 +34,9 @@ public partial class AllowedExtList : UserControl
     {
         this.InitializeComponent();
 
-        static Boolean parse_exts(String text, out String[] exts)
+        static Boolean parse_exts(String text, [NotNullWhen(true)] out String[]? exts)
         {
-            exts = [];
+            exts = null;
             if (text.Contains('.')) return false;
             exts = text.Split(';');
             return exts.All(FileExtList.Validate);
@@ -54,9 +55,11 @@ public partial class AllowedExtList : UserControl
             ("Invalid extension", "Extension must be non-empty and contain only letters and digits, excluding the dot")
         );
         this.c_new_ext.Content = tb_new_ext;
-        tb_new_ext.Commited += () => tb_new_ext.ResetContent("");
+        tb_new_ext.Committed += () => tb_new_ext.ResetContent("");
 
         this.b_add_ext.Click += (o, e) => Err.Handle(() => tb_new_ext.TryCommit());
+
+        this.b_check_n_commit.Click += (o, e) => Err.Handle(this.CommitAll);
 
     }
 
@@ -68,7 +71,7 @@ public partial class AllowedExtList : UserControl
         );
         if (gen_type is null) return;
         AllowedExtInstaller.Install(ext, gen_type.Value);
-        this.ext_vis_map[ext].b_body.Background = b_ext_commited;
+        this.ext_vis_map[ext].b_body.Background = b_ext_committed;
     };
     private Action MakeExtRemove(String ext) => () =>
     {
@@ -89,7 +92,7 @@ public partial class AllowedExtList : UserControl
             var vis = this.MakeExtVis(ext);
             this.allowed_ext_container.Children.Add(vis);
             this.ext_vis_map.Add(ext, vis);
-            vis.b_body.Background = CheckInstalled(ext) ? b_ext_commited : b_ext_broken;
+            vis.b_body.Background = CheckInstalled(ext) ? b_ext_committed : b_ext_broken;
         }
     }
 
@@ -124,7 +127,7 @@ public partial class AllowedExtList : UserControl
         if (GlobalSettings.Instance.AllowedExtensions.Contains(ext))
         {
             var vis = this.ext_vis_map[ext];
-            vis.b_body.Background = b_ext_commited;
+            vis.b_body.Background = b_ext_committed;
         }
         else
         {
@@ -227,7 +230,7 @@ public partial class AllowedExtList : UserControl
         foreach (var ext in add)
         {
             AllowedExtInstaller.Install(ext, rem_gen_type.Value, trigger: false);
-            this.ext_vis_map[ext].b_body.Background = b_ext_commited;
+            this.ext_vis_map[ext].b_body.Background = b_ext_committed;
         }
         AllowedExtInstaller.Trigger();
 

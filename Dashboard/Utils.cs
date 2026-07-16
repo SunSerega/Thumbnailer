@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -325,7 +326,7 @@ public sealed class ESQuery : IEnumerable<String>
 public static class Log
 {
     private const String log_file_name = "Dashboard.log";
-    private static readonly Object log_lock = new();
+    private static readonly Lock log_lock = new();
     private static readonly System.Text.Encoding enc = new System.Text.UTF8Encoding(true);
 
     public static Int32 Count { get; private set; } =
@@ -337,7 +338,7 @@ public static class Log
 
     public static void Append(String s)
     {
-        using var log_locker = new ObjectLocker(log_lock);
+        using var lock_scope = log_lock.EnterScope();
         var lns = s.Split(line_separators, StringSplitOptions.None);
         File.AppendAllLines(log_file_name, lns, enc);
         Count += lns.Length;

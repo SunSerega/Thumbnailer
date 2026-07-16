@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -29,6 +30,7 @@ public class ThumbGenerator
     private readonly DirectoryInfo cache_dir;
     private readonly FileStream lock_file;
 
+    private readonly Lock l_files = new();
     private readonly ConcurrentDictionary<String, CachedFileInfo> files = new();
 
     #region Load
@@ -218,6 +220,7 @@ public class ThumbGenerator
 
     public interface ICachedFileInfo
     {
+        protected Lock Lock { get; }
 
         public String? InpPath { get; }
         public String CurrentThumbPath { get; }
@@ -226,8 +229,8 @@ public class ThumbGenerator
         {
             get
             {
-                using var this_locker = new ObjectLocker(this);
-                return BitmapUtils.LoadUnCached(this.CurrentThumbPath);
+                lock (this.Lock)
+                    return BitmapUtils.LoadUnCached(this.CurrentThumbPath);
             }
         }
 
@@ -276,6 +279,8 @@ public class ThumbGenerator
 
     private sealed class IdentityCFI(String fname) : ICachedFileInfo
     {
+        public Lock Lock { get; } = new();
+
         public String? InpPath => fname;
         public String CurrentThumbPath => fname;
 
@@ -327,6 +332,8 @@ public class ThumbGenerator
 
         #region Properties
 
+        public Lock Lock { get; } = new();
+
         public UInt32 Id => this.id;
         public String? InpPath => this.settings.InpPath;
         public Boolean CanClearTemps => this.temps.CanClear;
@@ -371,7 +378,7 @@ public class ThumbGenerator
 
         public void ApplySourceAt(Boolean force_regen, Action<String?> change_sub_job, Int32 ind, in Double? in_pos, out Double out_pos, Action<Double>? on_pre_extract_progress)
         {
-            using var this_locker = new ObjectLocker(this);
+            using var lock_scope = this.Lock.EnterScope();
             var source = this.ThumbSources[ind];
 
             Double pos = in_pos ?? this.settings.ChosenStreamPositions[ind];
@@ -497,7 +504,7 @@ public class ThumbGenerator
         {
             if (!fname.StartsWith(this.settings.GetSettingsDir()))
                 throw new InvalidOperationException(fname);
-            using var this_locker = new ObjectLocker(this);
+            using var lock_scope = this.Lock.EnterScope();
             if (!File.Exists(fname))
                 return false;
             var sz = FileSize(fname);
@@ -511,7 +518,7 @@ public class ThumbGenerator
         {
             if (!dir.StartsWith(this.settings.GetSettingsDir()))
                 throw new InvalidOperationException(dir);
-            using var this_locker = new ObjectLocker(this);
+            using var lock_scope = this.Lock.EnterScope();
             if (!Directory.Exists(dir))
                 return false;
             var sz = DirSize(dir);
@@ -706,15 +713,15 @@ public class ThumbGenerator
 
         public Int32 DeleteExtraFiles()
         {
-            using var this_locker = ObjectLocker.TryLock(this);
-            if (this_locker is null) return 0;
+            using var lock_scope = this.Lock.TryEnterNScope();
+            if (lock_scope is null) return 0;
             return this.temps.DeleteExtraFiles();
         }
 
         public Boolean TryClearTemps()
         {
-            using var this_locker = ObjectLocker.TryLock(this);
-            if (this_locker is null) return false;
+            using var lock_scope = this.Lock.TryEnterNScope();
+            if (lock_scope is null) return false;
             return this.TryEmptyUseList(() =>
             {
                 this.settings.LastInpChangeTime = DateTime.MinValue;
@@ -764,13 +771,13 @@ public class ThumbGenerator
             Action<ICachedFileInfo>? on_regenerated,
             Boolean force_regen, Boolean set_cache_use_time)
         {
-            ObjectLocker? TryLockThis()
+            LockExt.LockScope? TryLockThis()
             {
                 if (on_regenerated is not null)
-                    return new ObjectLocker(this);
+                    return this.Lock.EnterNScope();
                 while (true)
                 {
-                    var l = ObjectLocker.TryLock(this);
+                    var l = this.Lock.TryEnterNScope();
                     if (l is not null) return l;
                     if (this.gen_jobs_assigned != 0) return null;
                 }
@@ -787,9 +794,9 @@ public class ThumbGenerator
             }
 
             if (this.is_erased) return null;
-            using var this_locker = TryLockThis();
+            using var lock_scope = TryLockThis();
             if (this.is_erased) return null;
-            if (this_locker is null) return make_cache_use();
+            if (lock_scope is null) return make_cache_use();
 
             var inp_fname = this.settings.InpPath ?? throw new InvalidOperationException();
             var otp_temp_name = "thumb file";
@@ -1038,7 +1045,7 @@ public class ThumbGenerator
                                 var last_otp_fname = default(String);
                                 sources.Add(new(source_name, l_dur, (pos, change_sub_job, pre_extract_progress) =>
                                 {
-                                    using var this_locker = new ObjectLocker(this);
+                                    using var lock_scope = this.Lock.EnterScope();
                                     try
                                     {
                                         Byte[]?[]? pre_extracted = null;
@@ -1306,7 +1313,7 @@ public class ThumbGenerator
                             if (!this.gen_acts.TryDequeue(out var act))
                                 continue;
                             if (this.has_shut_down) return;
-                            using var this_locker = new ObjectLocker(this);
+                            using var lock_scope = this.Lock.EnterScope();
                             if (this.has_shut_down) return;
                             act(change_sub_job);
                         }
@@ -1337,7 +1344,7 @@ public class ThumbGenerator
         private Boolean is_erased = false;
         public void Erase()
         {
-            using var this_locker = new ObjectLocker(this);
+            using var lock_scope = this.Lock.EnterScope();
             if (this.is_erased)
                 throw new InvalidOperationException();
             this.is_erased = true;
@@ -1351,7 +1358,7 @@ public class ThumbGenerator
         private Boolean has_shut_down = false;
         public void Shutdown(Boolean erase)
         {
-            using var this_locker = new ObjectLocker(this);
+            using var lock_scope = this.Lock.EnterScope();
             if (this.has_shut_down)
                 throw new InvalidOperationException();
             this.has_shut_down = true;
@@ -1380,7 +1387,7 @@ public class ThumbGenerator
         // Cannot add concurently, because .GetOrAdd can create
         // multiple instances of cfi for the same fname in different threads
         if (this.files.TryGetValue(fname, out var cfi)) return cfi;
-        using var files_locker = new ObjectLocker(this.files);
+        using var files_locker = this.l_files.EnterScope();
         if (this.files.TryGetValue(fname, out cfi)) return cfi;
         while (true)
         {

@@ -173,10 +173,8 @@ public class CommandsPipe
                                 Thread.Sleep(10);
                             }
 
-                            ThreadingCommon.RunWithBackgroundReset(() =>
-                            {
+                            using (ThreadingCommon.TempSetIsBackground(false))
                                 handler(l_server);
-                            }, new_is_background: false);
 
                             l_server.Flush();
                             l_server.Disconnect();

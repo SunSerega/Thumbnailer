@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 
@@ -14,6 +15,9 @@ using SunSharpUtils.Threading;
 using SunSharpUtils.WPF;
 
 namespace Dashboard;
+
+//TODO Github workflow to fix tabs=>spaces and line breaks?
+// - And ofc build all of this
 
 public partial class MainWindow : Window
 {
@@ -130,7 +134,7 @@ public partial class MainWindow : Window
         {
             var c2 = main_thr_pool.PendingUniqueJobCount;
             var c1 = main_thr_pool.PendingJobCount;
-            this.Dispatcher.Invoke(() => this.tb_pending_jobs_count.Text = $"{c1} ({c2})");
+            this.Dispatcher.Invoke(() => this.tb_pending_jobs_count.Text = $"{c1} ({c2} unique)");
         }, "Pending jobs count update", is_background: true);
         main_thr_pool.PendingJobCountChanged += () =>
             pending_jobs_count_updater.TriggerUrgent(TimeSpan.FromSeconds(1.0/60));
@@ -199,7 +203,7 @@ public partial class MainWindow : Window
             }
             this.cb_cache_cap_scale.SelectedIndex = size_scale_ind;
         }
-        tb_cache_cap_v.Commited += recalculate_cache_cap;
+        tb_cache_cap_v.Committed += recalculate_cache_cap;
         recalculate_cache_cap();
 
         this.cb_cache_cap_scale.SelectionChanged += (o, e) => Err.Handle(() =>
@@ -234,10 +238,8 @@ public partial class MainWindow : Window
                 if (thumb_gen.ClearExtraFiles()!=0) return;
                 // Recalculate needed size change here, in case it changed
                 cache_fill = get_cache_fill();
-                ThreadingCommon.RunWithBackgroundReset(() =>
-                    thumb_gen.ClearOldest(size_to_clear: cache_fill-GlobalSettings.Instance.MaxCacheSize),
-                    new_is_background: false
-                );
+                using (ThreadingCommon.TempSetIsBackground(false))
+                    thumb_gen.ClearOldest(size_to_clear: cache_fill-GlobalSettings.Instance.MaxCacheSize);
             }
 
         }, $"cache size recalculation", is_background: true);
@@ -384,11 +386,12 @@ public partial class MainWindow : Window
             this.b_reload_compare.IsEnabled = true;
         });
 
+        var l_awaiting_mass_gen_lst = new Lock();
         var awaiting_mass_gen_lst = new List<(String fname, Boolean force_regen)>();
         var delayed_mass_gen = new DelayedUpdater(() =>
         {
             (String, Boolean)[] gen_lst;
-            lock (awaiting_mass_gen_lst)
+            lock (l_awaiting_mass_gen_lst)
             {
                 gen_lst = [.. awaiting_mass_gen_lst];
                 awaiting_mass_gen_lst.Clear();
@@ -404,7 +407,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            lock (awaiting_mass_gen_lst)
+            lock (l_awaiting_mass_gen_lst)
                 awaiting_mass_gen_lst.AddRange(lst.Select(file_path => (file_path, force_regen)));
             delayed_mass_gen.TriggerNow();
         }
@@ -414,6 +417,7 @@ public partial class MainWindow : Window
             static T execute_any<T>(String descr, params Func<Action, T>[] funcs)
             {
                 var wh = new System.Threading.ManualResetEventSlim(false);
+                var l_exceptions = new Lock();
                 var exceptions = new List<Exception>();
                 var left = funcs.Length;
 
@@ -437,7 +441,7 @@ public partial class MainWindow : Window
                         }
                         catch (Exception e)
                         {
-                            using var exceptions_locker = new ObjectLocker(exceptions);
+                            using var exceptions_lock_scope = l_exceptions.EnterScope();
                             exceptions.Add(e);
                             left -= 1;
                             if (left == 0) wh.Set();

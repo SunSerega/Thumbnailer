@@ -19,6 +19,7 @@ public sealed class CustomThreadPool
     public abstract class ThreadPoolJobHeader { }
     private sealed class ThreadPoolJobDescription : ThreadPoolJobHeader
     {
+        public Lock Lock { get; } = new();
         public DateTime EnqTime { get; } = DateTime.Now;
 
         public required String Name { get; init; }
@@ -339,7 +340,7 @@ public sealed class CustomThreadPool
                 if (new_job is null) throw null!;
 
                 Boolean should_execute;
-                using (var new_job_locker = new ObjectLocker(new_job))
+                lock (new_job.Lock)
                 {
                     should_execute = new_job.IsPending;
                     if (should_execute)
@@ -419,11 +420,11 @@ public sealed class CustomThreadPool
     #region Current usage degree
 
     private volatile Int32 want_job_count = 0;
-    private readonly Object job_count_lock = new();
+    private readonly Lock job_count_lock = new();
     public void SetJobCount(Int32 c)
     {
         if (this.want_job_count == c) return;
-        using var job_count_locker = new ObjectLocker(this.job_count_lock);
+        using var job_count_lock_scope = this.job_count_lock.EnterScope();
         if (this.want_job_count == c) return;
 
         for (Int32 i = this.want_job_count; i < c; i++)
