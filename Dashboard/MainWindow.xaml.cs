@@ -104,7 +104,7 @@ public partial class MainWindow : Window
         {
             const String file_lock_name = @".lock";
             var file_lock = File.Create(file_lock_name);
-            Common.OnShutdown += _ => Err.Handle(() =>
+            Common.OnShutdown += _ => Err.HandleDuring(() =>
             {
                 file_lock.Close();
                 File.Delete(file_lock_name);
@@ -116,7 +116,7 @@ public partial class MainWindow : Window
 
     private void SetUpJobCount(CustomThreadPool main_thr_pool)
     {
-        this.slider_want_job_count.ValueChanged += (o, e) => Err.Handle(() =>
+        this.slider_want_job_count.ValueChanged += (o, e) => Err.HandleDuring(() =>
         {
             var c = (Int32)e.NewValue;
             main_thr_pool.SetJobCount(c);
@@ -126,23 +126,28 @@ public partial class MainWindow : Window
 
         this.slider_active_job_count.Maximum = main_thr_pool.MaxJobCount;
         main_thr_pool.ActiveJobsCountChanged += () =>
-            this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+            this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() =>
                 this.slider_active_job_count.Value = main_thr_pool.ActiveJobsCount
             ));
 
-        var pending_jobs_count_updater = new DelayedUpdater(() =>
+        var pending_jobs_count_updater = new DelayedUpdater(new()
         {
-            var c2 = main_thr_pool.PendingUniqueJobCount;
-            var c1 = main_thr_pool.PendingJobCount;
-            this.Dispatcher.Invoke(() => this.tb_pending_jobs_count.Text = $"{c1} ({c2} unique)");
-        }, "Pending jobs count update", is_background: true);
+            Update = () =>
+            {
+                var c2 = main_thr_pool.PendingUniqueJobCount;
+                var c1 = main_thr_pool.PendingJobCount;
+                this.Dispatcher.Invoke(() => this.tb_pending_jobs_count.Text = $"{c1} ({c2} unique)");
+            },
+            Description = "Pending jobs count update",
+            IsBackground = true,
+        });
         main_thr_pool.PendingJobCountChanged += () =>
             pending_jobs_count_updater.TriggerUrgent(TimeSpan.FromSeconds(1.0/60));
 
         this.b_view_jobs.Click += (o, e) =>
-            Err.Handle(() => new JobList(main_thr_pool).Show());
+            Err.HandleDuring(() => new JobList(main_thr_pool).Show());
 
-        void update_log_count() => this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+        void update_log_count() => this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() =>
         {
             var s = "Log";
             var c = Log.Count;
@@ -154,7 +159,7 @@ public partial class MainWindow : Window
         Log.CountUpdated += update_log_count;
         update_log_count();
         this.b_view_log.Click += (o, e) =>
-            Err.Handle(Log.Show);
+            Err.HandleDuring(Log.Show);
 
     }
 
@@ -168,7 +173,7 @@ public partial class MainWindow : Window
             change_sub_job($"Apply ThumbGenerator");
             this.Dispatcher.Invoke(() =>
             {
-                Common.OnShutdown += _ => Err.Handle(thumb_gen.Shutdown);
+                Common.OnShutdown += _ => Err.HandleDuring(thumb_gen.Shutdown);
                 on_load(thumb_gen);
             });
             change_sub_job(null);
@@ -206,7 +211,7 @@ public partial class MainWindow : Window
         tb_cache_cap_v.Committed += recalculate_cache_cap;
         recalculate_cache_cap();
 
-        this.cb_cache_cap_scale.SelectionChanged += (o, e) => Err.Handle(() =>
+        this.cb_cache_cap_scale.SelectionChanged += (o, e) => Err.HandleDuring(() =>
         {
             GlobalSettings.Instance.MaxCacheSize = ByteCount.Compose(GlobalSettings.Instance.MaxCacheSize.Split().v, this.cb_cache_cap_scale.SelectedIndex);
             recalculate_cache_cap();
@@ -215,40 +220,45 @@ public partial class MainWindow : Window
 
     private void SetUpCacheFillInfo(ThumbGenerator thumb_gen, CustomThreadPool main_thr_pool)
     {
-        this.b_cache_clear.Click += (o, e) => Err.Handle(() => main_thr_pool.AddJob("Clearing cache", thumb_gen.ClearAll));
+        this.b_cache_clear.Click += (o, e) => Err.HandleDuring(() => main_thr_pool.AddJob("Clearing cache", thumb_gen.ClearAll));
 
-        this.b_cache_regen.Click += (o, e) => Err.Handle(() => thumb_gen.RegenAll(true));
+        this.b_cache_regen.Click += (o, e) => Err.HandleDuring(() => thumb_gen.RegenAll(true));
 
         ByteCount cache_fill = 0;
         void update_cache_info() =>
             this.tb_cache_filled.Text = cache_fill.ToString();
 
-        var cache_info_updater = new DelayedUpdater(() =>
+        var cache_info_updater = new DelayedUpdater(new()
         {
-            static Int64 get_cache_fill() =>
-                new DirectoryInfo("cache")
-                .EnumerateFiles("*", SearchOption.AllDirectories)
-                .Sum(f => f.Length);
-            cache_fill = get_cache_fill();
-            this.Dispatcher.Invoke(update_cache_info);
-
-            if (cache_fill > GlobalSettings.Instance.MaxCacheSize)
+            Update = () =>
             {
-                if (thumb_gen.ClearInvalid()!=0) return;
-                if (thumb_gen.ClearExtraFiles()!=0) return;
-                // Recalculate needed size change here, in case it changed
+                static Int64 get_cache_fill() =>
+                    new DirectoryInfo("cache")
+                    .EnumerateFiles("*", SearchOption.AllDirectories)
+                    .Sum(f => f.Length);
                 cache_fill = get_cache_fill();
-                using (ThreadingCommon.TempSetIsBackground(false))
-                    thumb_gen.ClearOldest(size_to_clear: cache_fill-GlobalSettings.Instance.MaxCacheSize);
-            }
+                this.Dispatcher.Invoke(update_cache_info);
 
-        }, $"cache size recalculation", is_background: true);
-        IsVisibleChanged += (o, e) => Err.Handle(() =>
+                if (cache_fill > GlobalSettings.Instance.MaxCacheSize)
+                {
+                    if (thumb_gen.ClearInvalid()!=0) return;
+                    if (thumb_gen.ClearExtraFiles()!=0) return;
+                    // Recalculate needed size change here, in case it changed
+                    cache_fill = get_cache_fill();
+                    using (ThreadingCommon.TempSetIsBackground(false))
+                        thumb_gen.ClearOldest(size_to_clear: cache_fill-GlobalSettings.Instance.MaxCacheSize);
+                }
+
+            },
+            Description = "cache size recalculation",
+            IsBackground = true,
+        });
+        IsVisibleChanged += (o, e) => Err.HandleDuring(() =>
         {
             if (!this.IsVisible) return;
             cache_info_updater.TriggerNow();
         });
-        thumb_gen.CacheSizeChanged += byte_change => this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+        thumb_gen.CacheSizeChanged += byte_change => this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() =>
         {
             cache_fill += byte_change;
             update_cache_info();
@@ -270,17 +280,18 @@ public partial class MainWindow : Window
         {
             if (progress>1) progress = 1;
             if (progress<0) progress = 0;
-            this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+            this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() =>
                 this.pb_vid_pregen.Value = progress
             ));
         }
 
         Action? next_thumb_compare_update = null;
-        var thumb_compare_updater = new DelayedUpdater(
-            () => next_thumb_compare_update?.Invoke(),
-            "thumb compare update",
-            is_background: false
-        );
+        var thumb_compare_updater = new DelayedUpdater(new()
+        {
+            Update = () => next_thumb_compare_update?.Invoke(),
+            Description = "thumb compare update",
+            IsBackground = false
+        });
 
         Int32 current_compare_id = 0;
         String? curr_compare_file_path = null;
@@ -297,9 +308,9 @@ public partial class MainWindow : Window
 
             ++current_compare_id;
             curr_compare_file_path = null;
-            System.Threading.Interlocked.Exchange(ref last_cache_use, null)?.Dispose();
+            Interlocked.Exchange(ref last_cache_use, null)?.Dispose();
         }
-        void begin_thumb_compare(String file_path) => Err.Handle(() =>
+        void begin_thumb_compare(String file_path) => Err.HandleDuring(() =>
         {
             clear_thumb_compare_file();
             // Increment in the clear_thumb_compare_file
@@ -311,9 +322,9 @@ public partial class MainWindow : Window
                 Boolean is_outdated() => compare_id != current_compare_id;
                 if (is_outdated()) return;
                 var new_cache_use = cfi.BeginUse("continuous thumb compare", is_outdated);
-                this.Dispatcher.BeginInvoke(() => Err.Handle(() =>
+                this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() =>
                 {
-                    System.Threading.Interlocked.Exchange(ref last_cache_use, new_cache_use)?.Dispose();
+                    Interlocked.Exchange(ref last_cache_use, new_cache_use)?.Dispose();
                     if (is_outdated()) return;
 
                     this.thumb_compare_gen.Set(cfi.CurrentThumbBmp);
@@ -360,7 +371,7 @@ public partial class MainWindow : Window
                         var old_ind = cfi.ChosenThumbOptionInd;
                         cfi.ApplySourceAt(true, _ => { }, new_ind, null, out var initial_pos, set_pregen_progress);
                         // invoke blocking in thumb_compare_updater thread
-                        this.Dispatcher.Invoke(() => Err.Handle(() =>
+                        this.Dispatcher.Invoke(() => Err.HandleDuring(() =>
                         {
                             this.slider_vid_timestamp.Value = initial_pos;
                             this.thumb_compare_gen.Set(cfi.CurrentThumbBmp);
@@ -388,16 +399,21 @@ public partial class MainWindow : Window
 
         var l_awaiting_mass_gen_lst = new Lock();
         var awaiting_mass_gen_lst = new List<(String fname, Boolean force_regen)>();
-        var delayed_mass_gen = new DelayedUpdater(() =>
+        var delayed_mass_gen = new DelayedUpdater(new()
         {
-            (String, Boolean)[] gen_lst;
-            lock (l_awaiting_mass_gen_lst)
+            Update = () =>
             {
-                gen_lst = [.. awaiting_mass_gen_lst];
-                awaiting_mass_gen_lst.Clear();
-            }
-            thumb_gen.MassGenerate(gen_lst);
-        }, "Thumb compare => mass gen", is_background: false);
+                (String, Boolean)[] gen_lst;
+                lock (l_awaiting_mass_gen_lst)
+                {
+                    gen_lst = [.. awaiting_mass_gen_lst];
+                    awaiting_mass_gen_lst.Clear();
+                }
+                thumb_gen.MassGenerate(gen_lst);
+            },
+            Description = "Thumb compare => mass gen",
+            IsBackground = false,
+        });
         void apply_file_lst(Boolean force_regen, String[] lst)
         {
             if (lst.Length==1 && force_regen)
@@ -504,11 +520,11 @@ public partial class MainWindow : Window
         pipe.AddRefreshAndCompareHandler((force_regen, inp) =>
         {
             var lst = extract_file_lst(inp);
-            this.Dispatcher.BeginInvoke(() => Err.Handle(() => apply_file_lst(force_regen, lst)));
+            this.Dispatcher.BeginInvoke(() => Err.HandleDuring(() => apply_file_lst(force_regen, lst)));
         });
 
         foreach (var tcv in thumb_compare_all)
-            tcv.MouseDown += (o, e) => Err.Handle(() =>
+            tcv.MouseDown += (o, e) => Err.HandleDuring(() =>
             {
                 if (e.ChangedButton == MouseButton.Left)
                 {
@@ -528,7 +544,7 @@ public partial class MainWindow : Window
                 }
             });
 
-        this.b_swap_compare.Click += (o, e) => Err.Handle(() =>
+        this.b_swap_compare.Click += (o, e) => Err.HandleDuring(() =>
         {
 
             var t = (this.c_thumb_compare_2.Child, this.c_thumb_compare_1.Child);
@@ -539,7 +555,7 @@ public partial class MainWindow : Window
 
         });
 
-        this.b_reload_compare.Click += (o, e) => Err.Handle(() =>
+        this.b_reload_compare.Click += (o, e) => Err.HandleDuring(() =>
         {
             if (curr_compare_file_path is null) return;
             begin_thumb_compare(curr_compare_file_path);
@@ -567,14 +583,14 @@ public partial class MainWindow : Window
         this.grid_thumb_compare.DragEnter += drag_handler;
         this.grid_thumb_compare.DragOver += drag_handler;
 
-        this.grid_thumb_compare.Drop += (o, e) => Err.Handle(() =>
+        this.grid_thumb_compare.Drop += (o, e) => Err.HandleDuring(() =>
         {
             var lst = drag_cache!.Value.lst;
             apply_file_lst(force_regen: true, lst);
             e.Handled = true;
         });
 
-        Closing += (o, e) => Err.Handle(clear_thumb_compare_file);
+        this.Closing += (o, e) => Err.HandleDuring(clear_thumb_compare_file);
         this.grid_thumb_compare.AllowDrop = true;
     }
 

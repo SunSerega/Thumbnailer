@@ -8,6 +8,9 @@ public partial class App : Application
 {
     public App()
     {
-        WPFCommon.Init(this);
+        WPFCommon.Init(new()
+        {
+            App = this,
+        });
     }
 }

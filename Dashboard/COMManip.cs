@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 
@@ -8,6 +9,7 @@ using Win32Exception = System.ComponentModel.Win32Exception;
 
 namespace Dashboard;
 
+[SuppressMessage("Style", "IDE1006:Naming Styles", Justification = "WinApi naming")]
 public partial class COMManip
 {
     private static IThumbnailCache MakeLocalTC() =>
@@ -100,9 +102,12 @@ public partial class COMManip
         return true;
     }
 
-    private static readonly DelayedMultiUpdater<String> delayed_thumb_reseter = new(
-        path => DeleteThumbFor(path), "Thumb reset", is_background: false
-    );
+    private static readonly DelayedMultiUpdater<String> delayed_thumb_reseter = new(new()
+    {
+        Update = path => DeleteThumbFor(path),
+        Description = "Thumb reset",
+        IsBackground = false,
+    });
     public static void ResetThumbFor(String? path, TimeSpan delay)
     {
         if (path is null) return;

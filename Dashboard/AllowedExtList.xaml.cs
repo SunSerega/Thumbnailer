@@ -57,9 +57,9 @@ public partial class AllowedExtList : UserControl
         this.c_new_ext.Content = tb_new_ext;
         tb_new_ext.Committed += () => tb_new_ext.ResetContent("");
 
-        this.b_add_ext.Click += (o, e) => Err.Handle(() => tb_new_ext.TryCommit());
+        this.b_add_ext.Click += (o, e) => Err.HandleDuring(() => tb_new_ext.TryCommit());
 
-        this.b_check_n_commit.Click += (o, e) => Err.Handle(this.CommitAll);
+        this.b_check_n_commit.Click += (o, e) => Err.HandleDuring(this.CommitAll);
 
     }
 
@@ -67,7 +67,7 @@ public partial class AllowedExtList : UserControl
     {
         var gen_type = AskRegenType(
             "What to do with files of reinstalled extension?", [ext],
-            ExtRegenType.Skip, ExtRegenType.Reset, ExtRegenType.Generate
+            EExtRegenType.Skip, EExtRegenType.Reset, EExtRegenType.Generate
         );
         if (gen_type is null) return;
         AllowedExtInstaller.Install(ext, gen_type.Value);
@@ -161,17 +161,17 @@ public partial class AllowedExtList : UserControl
 
     }
 
-    public enum ExtRegenType
+    public enum EExtRegenType
     {
         Skip = 0,
         Reset = 1,
         Generate = 2,
     }
 
-    public static ExtRegenType? AskRegenType(String title, String[] exts, params ExtRegenType[] options)
+    public static EExtRegenType? AskRegenType(String title, String[] exts, params EExtRegenType[] options)
     {
         if (exts.Length == 0)
-            return ExtRegenType.Skip;
+            return EExtRegenType.Skip;
         return Prompt.AskAny(title, exts.JoinToString() + "\n\nPress Escape to cancel", options);
     }
 
@@ -212,13 +212,13 @@ public partial class AllowedExtList : UserControl
 
         var add_gen_type = AskRegenType(
             "What to do with files of added extensions?", add,
-            ExtRegenType.Skip, ExtRegenType.Reset, ExtRegenType.Generate
+            EExtRegenType.Skip, EExtRegenType.Reset, EExtRegenType.Generate
         );
         if (add_gen_type is null) return;
 
         var rem_gen_type = AskRegenType(
             "What to do with files of removed extensions?", rem,
-            ExtRegenType.Skip, ExtRegenType.Reset
+            EExtRegenType.Skip, EExtRegenType.Reset
         );
         if (rem_gen_type is null) return;
 

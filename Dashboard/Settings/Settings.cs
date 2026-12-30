@@ -60,7 +60,7 @@ public sealed class FileSettings(String cache_path) : SettingsContainer<FileSett
         public String? CurrentThumb;
         public Boolean CurrentThumbIsFinal;
         public ChosenStreamPositionsInfo ChosenStreamPositions;
-        public SettingsNullable<Int32> ChosenThumbOptionInd;
+        public Int32? ChosenThumbOptionInd;
     }
 
     private static readonly SettingsFieldSaver<DateTime> date_time_saver = (dt => dt.Ticks.ToString(), s => new(Int64.Parse(s)));
@@ -114,7 +114,7 @@ public sealed class FileSettings(String cache_path) : SettingsContainer<FileSett
         set => TChosenStreamPositions.Set(this, value);
     }
 
-    private static readonly FieldToken<SettingsNullable<Int32>> TChosenThumbOptionInd = MakeFieldToken(d => d.ChosenThumbOptionInd, null);
+    private static readonly FieldToken<Int32?> TChosenThumbOptionInd = MakeFieldToken(d => d.ChosenThumbOptionInd, null);
     public Int32? ChosenThumbOptionInd
     {
         get => TChosenThumbOptionInd.Get(this);

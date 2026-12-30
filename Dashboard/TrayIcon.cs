@@ -30,15 +30,15 @@ public sealed class TrayIcon : TaskbarIcon
             {
                 Header = "Shutdown",
             };
-            mi.Click += (o, e) => Err.Handle(Common.Shutdown);
+            mi.Click += (o, e) => Err.HandleDuring(Common.Shutdown);
             this.ContextMenu.Items.Add(mi);
         }
 
-        w.KeyDown += (o, e) => Err.Handle(() =>
+        w.KeyDown += (o, e) => Err.HandleDuring(() =>
         {
             if (e.Key==Key.Escape) w.Close();
         });
-        w.Closing += (o, e) => Err.Handle(() =>
+        w.Closing += (o, e) => Err.HandleDuring(() =>
         {
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             {
@@ -52,7 +52,7 @@ public sealed class TrayIcon : TaskbarIcon
         // On Win11 this is no longer an issue, but might as well dispose properly
         //TODO https://github.com/hardcodet/wpf-notifyicon/issues/122
         // - Remove Dispatcher call
-        Common.OnShutdown += _ => this.Dispatcher.BeginInvoke(() => Err.Handle(this.Dispose));
+        Common.OnShutdown += _ => this.Dispatcher.BeginInvoke(() => Err.HandleDuring(this.Dispose));
 
         this.NoLeftClickDelay = true;
         this.LeftClickCommand = new DummyCommand(this.ShowWin);

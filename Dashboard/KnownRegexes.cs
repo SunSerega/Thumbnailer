@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 
 namespace Dashboard;
+
 public static partial class KnownRegexes
 {
 

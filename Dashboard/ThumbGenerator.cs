@@ -149,7 +149,7 @@ public class ThumbGenerator
 
             // File deletion can be suspended by the system,
             // while explorer is waiting for thumb
-            before_cleanup_loop += () => Err.Handle(() =>
+            before_cleanup_loop += () => Err.HandleDuring(() =>
             {
                 foreach (var purge_act in purge_acts) purge_act();
             });
@@ -754,13 +754,18 @@ public class ThumbGenerator
         }
 
         private (String? cause, Action<ICachedFileInfo>? on_regenerated, Boolean force_regen) delayed_gen_args = default;
-        private static readonly DelayedMultiUpdater<CachedFileInfo> delayed_gen = new(cfi =>
+        private static readonly DelayedMultiUpdater<CachedFileInfo> delayed_gen = new(new()
         {
-            var (cause, on_regenerated, force_regen) = cfi.delayed_gen_args;
-            if (cause is null) return;
-            cfi.delayed_gen_args = default;
-            cfi.GenerateThumb($"{cause} (delayed)", null, on_regenerated, force_regen, false);
-        }, "Thumb gen wait (input recently modified)", is_background: false);
+            Update = cfi =>
+            {
+                var (cause, on_regenerated, force_regen) = cfi.delayed_gen_args;
+                if (cause is null) return;
+                cfi.delayed_gen_args = default;
+                cfi.GenerateThumb($"{cause} (delayed)", null, on_regenerated, force_regen, false);
+            },
+            Description = "Thumb gen wait (input recently modified)",
+            IsBackground = false,
+        });
 
         private volatile Int32 gen_jobs_assigned = 0;
         private CustomThreadPool.ThreadPoolJobHeader? gen_job_obj = null;

@@ -15,9 +15,9 @@ public partial class AllowedExt : UserControl
     {
         this.InitializeComponent();
         this.tb_name.Text = ext;
-        this.b_reinstall.Click += (o, e) => Err.Handle(on_reinstalled);
+        this.b_reinstall.Click += (o, e) => Err.HandleDuring(on_reinstalled);
 
-        this.b_delete.Click += (o, e) => Err.Handle(on_removed);
+        this.b_delete.Click += (o, e) => Err.HandleDuring(on_removed);
 
     }
 

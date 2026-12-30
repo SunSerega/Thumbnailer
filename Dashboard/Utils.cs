@@ -161,14 +161,17 @@ public static class FFmpeg
         private Int32 disposed = 0;
         public Boolean Dispose(Boolean? expect_kill)
         {
-            if (System.Threading.Interlocked.Exchange(ref this.disposed, 1) == 1)
+            if (Interlocked.Exchange(ref this.disposed, 1) == 1)
                 return false;
 
             var kill = !p.HasExited;
             if (expect_kill == !kill)
                 Err.Handle($"Expected to kill ffmpeg: {expect_kill}");
             if (kill)
+            {
                 p.Kill();
+                p.WaitForExit();
+            }
 
             p.Dispose();
             return true;
@@ -182,8 +185,12 @@ public static class FFmpeg
 
     }
 
-    private static readonly DelayedMultiUpdater<InvokeState> delayed_kill_switch =
-        new(state => state.Kill(), "FFmpeg kill switch", is_background: false);
+    private static readonly DelayedMultiUpdater<InvokeState> delayed_kill_switch = new(new()
+    {
+        Update = state => state.Kill(),
+        Description = "FFmpeg kill switch",
+        IsBackground = false,
+    });
 
     public static InvokeState Invoke(String args, Func<Boolean> verify_res,
         String? execute_in = null, String exe = "mpeg",

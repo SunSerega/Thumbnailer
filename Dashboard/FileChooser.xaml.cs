@@ -29,8 +29,8 @@ public partial class FileChooser : Window
             this.Top = workingArea.Top + (workingArea.Height - this.ActualHeight) / 2;
         }
 
-        SizeChanged += (o, e) => Err.Handle(reset_dialog_location);
-        LocationChanged += (o, e) => Err.Handle(reset_dialog_location);
+        SizeChanged += (o, e) => Err.HandleDuring(reset_dialog_location);
+        LocationChanged += (o, e) => Err.HandleDuring(reset_dialog_location);
 
         if (!File.Exists(GlobalSettings.Instance.LastComparedFile))
             GlobalSettings.Instance.LastComparedFile = null;
@@ -47,7 +47,7 @@ public partial class FileChooser : Window
             this.Close();
         }
 
-        this.b_open_system_chooser.Click += (o, e) => Err.Handle(() =>
+        this.b_open_system_chooser.Click += (o, e) => Err.HandleDuring(() =>
         {
             var openFileDialog = new Microsoft.Win32.OpenFileDialog
             {
@@ -81,7 +81,7 @@ public partial class FileChooser : Window
             e.Handled = true;
         });
 
-        KeyDown += (o, e) => Err.Handle(() =>
+        KeyDown += (o, e) => Err.HandleDuring(() =>
         {
             if (e.Key == Key.Enter)
             {

@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,6 +11,7 @@ using System.Windows.Shapes;
 
 using SunSharpUtils;
 using SunSharpUtils.Ext.Linq;
+using SunSharpUtils.Threading;
 
 namespace Dashboard;
 
@@ -27,7 +29,7 @@ public partial class JobList : Window
         var wjl = new WorkingJobList(thr_pool.MaxJobCount);
         this.b_wjl_cont.Child = wjl;
 
-        KeyDown += (o, e) => Err.Handle(() =>
+        KeyDown += (o, e) => Err.HandleDuring(() =>
         {
             if (e.Key == System.Windows.Input.Key.Escape)
             {
@@ -38,13 +40,13 @@ public partial class JobList : Window
 
         var is_open = true;
         var change_wh = new System.Threading.ManualResetEventSlim(false);
-        Closed += (o, e) => Err.Handle(() =>
+        Closed += (o, e) => Err.HandleDuring(() =>
         {
             is_open = false;
             change_wh.Set();
         });
 
-        new System.Threading.Thread(() => Err.Handle(() => thr_pool.ObserveLoop(change_wh.Set, observer =>
+        new System.Threading.Thread(() => Err.HandleDuring(() => thr_pool.ObserveLoop(change_wh.Set, observer =>
         {
             var pending_tb_map = new Dictionary<CustomThreadPool.ThreadPoolJobHeader, Stack<TextBlock>>();
 
@@ -78,8 +80,9 @@ public partial class JobList : Window
                             );
                             tb.Foreground = Ys > 0.36 ? Brushes.Black : Brushes.White;
 
-                            _=System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ => Err.Handle(() =>
+                            _ = Task.Run(async () =>
                             {
+                                await Task.Delay(TimeSpan.FromSeconds(10));
                                 var anim = new DoubleAnimation
                                 {
                                     EasingFunction = new ExponentialEase()
@@ -90,14 +93,14 @@ public partial class JobList : Window
                                     To = 0,
                                     Duration = TimeSpan.FromSeconds(0.5),
                                 };
-                                anim.Completed += (o, e) => Err.Handle(() =>
+                                anim.Completed += (o, e) => Err.HandleDuring(() =>
                                 {
                                     var tb_ind = this.sp_pending.Children.IndexOf(tb);
                                     if (tb_ind == -1) throw new InvalidOperationException();
                                     this.sp_pending.Children.RemoveAt(tb_ind);
                                 });
                                 tb.BeginAnimation(HeightProperty, anim);
-                            }), System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
+                            }).HandleException();
 
                         },
                         on_add_pending: (new_pending, name, _) =>

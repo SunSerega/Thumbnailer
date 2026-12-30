@@ -77,7 +77,7 @@ public class CommandsPipe
 
             var need_old_proc_kill_command = true;
             //Separate thread, in case old process accepts message, but then hangs
-            new Thread(() => Err.Handle(() =>
+            new Thread(() => Err.HandleDuring(() =>
             {
                 while (need_old_proc_kill_command)
                 {
@@ -137,7 +137,7 @@ public class CommandsPipe
                     {
                         if (!t.IsCompleted)
                             return false;
-                        Err.Handle(t.Wait);
+                        Err.HandleDuring(t.Wait);
                         return true;
                     });
 
